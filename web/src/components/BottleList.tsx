@@ -23,7 +23,7 @@ import { getApi } from '../lib/api'
 import { capitalize } from '../lib/recommend'
 import { href, navigate } from '../lib/router'
 import { useAuth } from './AuthContext'
-import { Notice, Spinner, buttonClass, inputClass } from './ui'
+import { Notice, Spinner, buttonClass, ghostButtonClass, inputClass } from './ui'
 
 interface Props {
   family: BeverageFamily
@@ -87,6 +87,7 @@ export default function BottleList({ family, onRequireAuth }: Props) {
   const [region, setRegion] = useState('all')
   const [status, setStatus] = useState<StatusFilter>('cabinet')
   const [notes, setNotes] = useState<NotesFilter>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -151,6 +152,9 @@ export default function BottleList({ family, onRequireAuth }: Props) {
   }
 
   const copy = COPY[family]
+  // Filters narrowed away from the defaults, counted on the phone's button so
+  // a closed panel never hides that the list is filtered.
+  const activeFilters = [type !== 'all', region !== 'all', status !== 'cabinet', notes !== 'all'].filter(Boolean).length
 
   // "18 bottles on the shelf, 1 finished, 1 tasted elsewhere.", or how far
   // the other filters narrowed it, or the standing hint.
@@ -194,11 +198,12 @@ export default function BottleList({ family, onRequireAuth }: Props) {
         </button>
       </header>
 
-      {/* Phones: search, then type | region, then status | notes — three
-          rows. From 640px: one row, wrapping while five don't fit. */}
-      <div className="border-line grid grid-cols-2 gap-3 border-y py-4 sm:flex sm:flex-row sm:flex-wrap">
+      {/* Phones: search and a Filter button that opens type | region and
+          status | notes beneath, so the list starts on the first screen.
+          From 640px: all five in one row, wrapping while they don't fit. */}
+      <div className="border-line grid grid-cols-[1fr_auto] gap-3 border-y py-4 sm:flex sm:flex-row sm:flex-wrap">
         <input
-          className={`${inputClass} col-span-2 sm:max-w-xs`}
+          className={`${inputClass} sm:max-w-xs`}
           placeholder={
             coffeeTab
               ? 'Search name, roaster, origin…'
@@ -207,6 +212,24 @@ export default function BottleList({ family, onRequireAuth }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((o) => !o)}
+          aria-expanded={filtersOpen}
+          aria-controls="list-filters"
+          className={`${ghostButtonClass} flex items-center gap-2 px-4 sm:hidden ${
+            filtersOpen || activeFilters > 0 ? 'border-accent/60 text-accent' : ''
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+            <path d="M1.5 3.5h11M3.5 7h7M5.5 10.5h3" strokeLinecap="round" />
+          </svg>
+          {activeFilters > 0 ? `Filter (${activeFilters})` : 'Filter'}
+        </button>
+        <div
+          id="list-filters"
+          className={`${filtersOpen ? 'grid' : 'hidden'} col-span-2 grid-cols-2 gap-3 sm:contents`}
+        >
         <select
           className={`${inputClass} sm:w-40`}
           value={type}
@@ -215,7 +238,7 @@ export default function BottleList({ family, onRequireAuth }: Props) {
         >
           {types.map((t) => (
             <option key={t} value={t}>
-              {t === 'all' ? (coffeeTab ? 'All roasts' : 'All types') : t}
+              {t === 'all' ? (coffeeTab ? 'All roasts' : 'All types') : capitalize(t)}
             </option>
           ))}
         </select>
@@ -254,6 +277,7 @@ export default function BottleList({ family, onRequireAuth }: Props) {
           <option value="with">With notes</option>
           <option value="without">No notes yet</option>
         </select>
+        </div>
       </div>
 
       {error && <Notice>Couldn’t load the list: {error}</Notice>}
@@ -339,7 +363,8 @@ function ListRow({ bottle: b, showStatus }: { bottle: Bottle; showStatus: boolea
 
 /** Group the filtered list for display: by type in the order the add form
  *  lists them (unknown types after, alphabetically), or by roast for coffee.
- *  Bottles within a group read alphabetically, as on a printed list. */
+ *  Within a group the highest rated come first, then alphabetically; bottles
+ *  not yet tasted follow, alphabetically. */
 function groupForList(
   bottles: Bottle[],
   coffeeTab: boolean,
@@ -361,7 +386,12 @@ function groupForList(
     .sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b))
     .map(([key, list]) => ({
       title: coffeeTab ? key : titleCase(key),
-      bottles: [...list].sort((x, y) => x.name.localeCompare(y.name)),
+      bottles: [...list].sort(
+        (x, y) =>
+          (y.noteCount > 0 ? (y.avgRating ?? -1) : -1) -
+            (x.noteCount > 0 ? (x.avgRating ?? -1) : -1) ||
+          x.name.localeCompare(y.name),
+      ),
     }))
 }
 
