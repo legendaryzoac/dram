@@ -2,13 +2,13 @@
  * "Bottles like this" / "Coffees like this" — renders a RecommendationResult
  * end to end:
  *
- *   - the recommender layer as the panel's hint, in plain language ("matched
- *     on tasting notes"), with a one-line blurb under the title,
- *   - the ranked same-family recommendations as Rows (score bar + `reason`),
+ *   - the recommender layer as the column's hint, in plain language
+ *     ("matched on tasting notes"), with a one-line blurb under the title,
+ *   - the `narration` prose, when the narrated layer produced it, leading
+ *     the column as a quoted note (bottle names in it link to their pages),
+ *   - the ranked same-family recommendations as Rows (match % + `reason`),
  *   - an "Across the aisle" section bridging coffee ↔ the cabinet whenever
  *     the other family has matches (`crossFamily`),
- *   - the `narration` prose when the narrated layer produced it (bottle
- *     names in it link to their pages),
  *   - a soft notice when the result is `degraded` (a lower layer answered).
  */
 import { useEffect, useState } from 'react'
@@ -20,8 +20,8 @@ import type {
 import { isCoffee } from '../lib/types'
 import { getApi } from '../lib/api'
 import { href, navigate } from '../lib/router'
-import Narration, { NarrationBox } from './Narration'
-import { Notice, Panel, Row, SectionTitle, Spinner } from './ui'
+import Narration from './Narration'
+import { Notice, Row, SectionTitle, Spinner } from './ui'
 
 /** Plain-language hint + blurb for each recommender basis. */
 const BASIS_META: Record<RecommendationBasis, { label: string; blurb: string }> = {
@@ -36,7 +36,7 @@ const BASIS_META: Record<RecommendationBasis, { label: string; blurb: string }> 
   },
   narrated: {
     label: 'narrated',
-    blurb: 'Reasoned over your tasting history and explained below.',
+    blurb: 'Picked by reasoning over your whole tasting history.',
   },
 }
 
@@ -74,12 +74,16 @@ export default function RecommendationsPanel({
   const crossFamily = result?.crossFamily ?? []
   const basis = result ? BASIS_META[result.basis] : null
 
+  // No box: the column sits beside the tasting notes as the second half of
+  // one page, its heading on a rule like theirs.
   return (
-    <Panel>
-      <SectionTitle hint={basis?.label ?? 'recommender'}>
-        {coffee ? 'Coffees like this' : 'Bottles like this'}
-      </SectionTitle>
-      {basis && <p className="text-muted -mt-2 mb-3 text-xs">{basis.blurb}</p>}
+    <section>
+      <div className="border-line mb-3 border-b">
+        <SectionTitle hint={basis?.label ?? 'recommender'}>
+          {coffee ? 'Coffees like this' : 'Bottles like this'}
+        </SectionTitle>
+      </div>
+      {basis && <p className="text-muted mb-4 text-xs">{basis.blurb}</p>}
 
       {error && <Notice>Couldn’t load recommendations: {error}</Notice>}
       {!result && !error && (
@@ -90,29 +94,52 @@ export default function RecommendationsPanel({
         <div className="flex flex-col gap-4">
           {result.degraded && (
             <Notice tone="soft">
-              Heads up — the richer recommender was unavailable, so this fell back
-              to a simpler match.
+              The fuller recommender was unavailable, so these come from a simpler
+              match.
             </Notice>
+          )}
+
+          {/* The narrated pick leads, as a quoted note: the paragraph in the
+              reading face, one brass Bodoni quotation mark in the margin. */}
+          {result.narration && (
+            <figure className="border-line-soft relative border-b pt-1 pb-7 pl-9">
+              <span
+                aria-hidden
+                className="font-display text-accent absolute -top-2 left-0 text-[3.5rem] leading-none"
+              >
+                “
+              </span>
+              <blockquote className="text-fg text-[1.05rem] leading-[1.7]">
+                <Narration
+                  text={result.narration}
+                  links={[...result.recommendations, ...crossFamily].map(
+                    (r) => ({ name: r.name, id: r.bottleId }),
+                  )}
+                />
+              </blockquote>
+            </figure>
           )}
 
           {result.recommendations.length === 0 ? (
             <p className="text-muted text-sm">
               {coffee
-                ? 'Nothing close enough to recommend yet — log a few more coffees.'
-                : 'Nothing close enough to recommend yet — log a few more bottles.'}
+                ? 'Nothing close enough to recommend yet. Log a few more coffees.'
+                : 'Nothing close enough to recommend yet. Log a few more bottles.'}
             </p>
           ) : (
             <RecList recs={result.recommendations} />
           )}
 
           {crossFamily.length > 0 && (
-            <div className="border-line border-t pt-4">
-              <SectionTitle
-                hint={coffee ? 'from the cabinet' : 'from the coffee bar'}
-              >
-                Across the aisle
-              </SectionTitle>
-              <p className="text-muted -mt-2 mb-3 text-xs">
+            <div className="mt-4">
+              <div className="border-line mb-3 border-b">
+                <SectionTitle
+                  hint={coffee ? 'from the cabinet' : 'from the coffee bar'}
+                >
+                  Across the aisle
+                </SectionTitle>
+              </div>
+              <p className="text-muted mb-2 text-xs">
                 {coffee
                   ? 'Pours whose tasting profile echoes this coffee.'
                   : 'Coffees whose tasting profile echoes this pour.'}
@@ -120,28 +147,15 @@ export default function RecommendationsPanel({
               <RecList recs={crossFamily} />
             </div>
           )}
-
-          {result.narration && (
-            <NarrationBox label="narrated pick">
-              <p className="text-fg/90 text-sm leading-relaxed">
-                <Narration
-                  text={result.narration}
-                  links={[...result.recommendations, ...crossFamily].map(
-                    (r) => ({ name: r.name, id: r.bottleId }),
-                  )}
-                />
-              </p>
-            </NarrationBox>
-          )}
         </div>
       )}
-    </Panel>
+    </section>
   )
 }
 
 function RecList({ recs }: { recs: Recommendation[] }) {
   return (
-    <ol className="flex flex-col gap-2.5">
+    <ol className="flex flex-col">
       {recs.map((rec, i) => (
         <li key={rec.bottleId}>
           <Row
