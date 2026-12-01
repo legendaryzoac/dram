@@ -46,6 +46,7 @@ import {
   Segmented,
   Spinner,
   buttonClass,
+  displayInputClass,
   fieldClass,
   inputClass,
   labelClass,
@@ -204,12 +205,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
   }
 
 
-  // The one display-sized field: what you're having, written on a single
-  // rule like a line on a menu card.
-  const bigInput =
-    'font-display text-fg placeholder-muted/50 w-full border-0 border-b border-line ' +
-    'bg-transparent px-0 pb-3 text-3xl outline-none transition-colors ' +
-    'focus:border-accent sm:text-4xl'
+  const bigInput = displayInputClass
 
   return (
     <div className="flex flex-col gap-10">

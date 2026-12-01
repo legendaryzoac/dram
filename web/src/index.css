@@ -64,9 +64,13 @@ body {
   transform: translateY(-0.3em);
 }
 
-:focus-visible {
-  outline: 1px solid var(--color-accent);
-  outline-offset: 3px;
+/* In the base layer so a control that shows focus its own way (a ruled
+   row, a field on a rule) can turn the outline off with a utility. */
+@layer base {
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

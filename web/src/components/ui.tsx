@@ -17,6 +17,46 @@ export const inputClass = `w-full ${fieldClass}`
 
 export const labelClass = 'text-[0.8rem] font-medium text-muted'
 
+/** The one display-sized field on a page (what you're having, a bottle's
+ *  name): Bodoni on a single rule, like a line written on a menu card. */
+export const displayInputClass =
+  'font-display text-fg placeholder-muted/50 w-full border-0 border-b border-line ' +
+  'bg-transparent px-0 pb-3 text-3xl outline-none transition-colors ' +
+  'focus:border-accent focus-visible:outline-none sm:text-4xl'
+
+/** A borderless control that sits in a ruled row (see `Particular`); the
+ *  row draws the rule and lights it on focus, so the control draws no
+ *  outline of its own. Width is the caller's: `w-full`, or a figure's. */
+export const bareFieldClass =
+  'min-w-0 bg-transparent py-2.5 text-[0.95rem] text-fg ' +
+  'placeholder-muted/60 outline-none focus-visible:outline-none'
+
+/**
+ * One ruled row of a form's particulars: the label in the left column, the
+ * control borderless beside it, the rule turning brass while it has focus.
+ * The same shape as the particulars table on a bottle's page, so the form
+ * reads like the page it fills in.
+ */
+export function Particular({
+  label,
+  hint,
+  children,
+}: {
+  label: string
+  hint?: string
+  children: ReactNode
+}) {
+  return (
+    <label className="border-line-soft focus-within:border-accent grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 border-b transition-colors sm:grid-cols-[8rem_1fr]">
+      <span className="text-muted text-sm">
+        {label}
+        {hint && <span className="block text-xs italic opacity-80">{hint}</span>}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </label>
+  )
+}
+
 export const buttonClass =
   'rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold tracking-[0.01em] text-site ' +
   'transition-colors hover:bg-fg disabled:opacity-50 ' +
