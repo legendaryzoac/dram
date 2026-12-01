@@ -222,7 +222,7 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
             </div>
 
             {logging && (
-              <div className="border-line bg-panel/50 mb-5 rounded-xl border p-5">
+              <div className="border-line border-b pt-4 pb-10">
                 <NoteForm
                   bottleId={bottle.id}
                   bottleType={bottle.type}

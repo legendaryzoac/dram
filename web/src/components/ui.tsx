@@ -29,7 +29,8 @@ export const displayInputClass =
  *  outline of its own. Width is the caller's: `w-full`, or a figure's. */
 export const bareFieldClass =
   'min-w-0 bg-transparent py-2.5 text-[0.95rem] text-fg ' +
-  'placeholder-muted/60 outline-none focus-visible:outline-none'
+  'placeholder-muted/60 outline-none focus-visible:outline-none ' +
+  '[&::-webkit-calendar-picker-indicator]:opacity-40'
 
 /**
  * One ruled row of a form's particulars: the label in the left column, the
@@ -47,8 +48,10 @@ export function Particular({
   children: ReactNode
 }) {
   return (
-    <label className="border-line-soft focus-within:border-accent grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 border-b transition-colors sm:grid-cols-[8rem_1fr]">
-      <span className="text-muted text-sm">
+    <label className="border-line-soft focus-within:border-accent grid grid-cols-[6.5rem_1fr] items-start gap-x-4 border-b transition-colors sm:grid-cols-[8rem_1fr]">
+      {/* Top-aligned with the control's first line, so a label stays put
+          beside a note that runs to several lines. */}
+      <span className="text-muted pt-3 text-sm leading-5">
         {label}
         {hint && <span className="block text-xs italic opacity-80">{hint}</span>}
       </span>
