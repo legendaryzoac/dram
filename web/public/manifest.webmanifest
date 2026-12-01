@@ -4,8 +4,8 @@
   "description": "Whisky, wine & coffee tasting log with a layered recommender",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121110",
-  "theme_color": "#121110",
+  "background_color": "#15110d",
+  "theme_color": "#15110d",
   "icons": [
     {
       "src": "/icon.svg",

@@ -72,7 +72,7 @@ export default function AccountPage({ onRequireAuth }: Props) {
     return (
       <div className="mx-auto max-w-md">
         <Panel>
-          <h1 className="font-display text-fg mb-2 text-xl font-semibold">
+          <h1 className="font-display text-fg mb-3 text-3xl">
             Your hub
           </h1>
           <p className="text-muted mb-4 text-sm">
@@ -120,10 +120,10 @@ export default function AccountPage({ onRequireAuth }: Props) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-fg text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display text-fg text-[2.5rem] leading-[1.05] sm:text-5xl">
             Your hub
           </h1>
-          <p className="text-muted mt-1 font-mono text-xs">
+          <p className="text-muted mt-1 text-xs">
             {mode === 'demo' ? 'demo mode' : email}
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function AccountPage({ onRequireAuth }: Props) {
             {palate ? (
               <>
                 <RadarChart flavor={palate} showValues size={300} />
-                <p className="text-muted mt-2 text-center font-mono text-xs">
+                <p className="text-muted mt-2 text-center text-xs">
                   leans {topAxes(palate).join(' · ') || '—'}
                 </p>
               </>
@@ -256,7 +256,7 @@ function GearList({
   if (items.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted font-mono text-[0.7rem] tracking-wide uppercase">
+      <p className="text-muted text-[0.8rem] font-medium">
         {label}
       </p>
       <ul className="flex flex-col gap-1.5">
@@ -266,7 +266,7 @@ function GearList({
             className="border-line bg-panel-2/50 flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
           >
             <span className="text-fg/90 min-w-0 truncate text-sm">{name}</span>
-            <span className="text-muted shrink-0 font-mono text-xs">
+            <span className="text-muted shrink-0 text-xs">
               ×{count}
             </span>
           </li>
@@ -287,23 +287,23 @@ function HubNoteRow({ note }: { note: HubNote }) {
       <div className="flex items-center justify-between gap-3">
         <button
           onClick={() => navigate(href.detail(note.bottleId))}
-          className="font-display text-fg hover:text-accent min-w-0 truncate text-left font-medium transition-colors"
+          className="font-display text-fg hover:text-accent min-w-0 truncate text-left transition-colors"
         >
           {note.bottleName}
         </button>
-        <span className="text-warm shrink-0 font-mono text-sm">
+        <span className="text-warm shrink-0 text-sm">
           {note.rating}/10
         </span>
       </div>
       {text && (
         <p className="text-muted mt-1.5 text-sm">
-          <span className="font-mono text-[0.65rem] uppercase opacity-70">
+          <span className="text-xs italic opacity-80">
             {textLabel}{' '}
           </span>
           {text}
         </p>
       )}
-      <p className="text-muted mt-1.5 font-mono text-xs opacity-60">
+      <p className="text-muted mt-1.5 text-xs opacity-60">
         {formatDate(note.createdAt)}
       </p>
     </li>
@@ -313,7 +313,7 @@ function HubNoteRow({ note }: { note: HubNote }) {
 function PickList({ label, picks }: { label: string; picks: ScoredBottle[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted font-mono text-[0.7rem] tracking-wide uppercase">
+      <p className="text-muted text-[0.8rem] font-medium">
         {label}
       </p>
       {picks.length === 0 ? (

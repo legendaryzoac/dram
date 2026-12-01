@@ -131,7 +131,7 @@ export default function RadarChart({
           y={axis.labelPos.y}
           textAnchor={anchorFor(axis.labelPos.x, geo.cx)}
           dominantBaseline="middle"
-          className="font-mono"
+          className="font-body"
           fontSize={11}
           fill="var(--color-muted)"
         >

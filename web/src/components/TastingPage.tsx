@@ -85,8 +85,8 @@ export default function TastingPage({ initialCode, onRequireAuth }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <p className="text-muted font-mono text-xs">dram ~ group tasting</p>
-        <h1 className="font-display text-fg mt-1 text-2xl font-semibold">
+        <p className="text-muted text-xs">dram ~ group tasting</p>
+        <h1 className="font-display text-fg mt-1 text-[2.5rem] leading-[1.05] sm:text-5xl">
           {session ? session.invite.label : 'Group tasting'}
         </h1>
       </header>
@@ -106,7 +106,7 @@ export default function TastingPage({ initialCode, onRequireAuth }: Props) {
             }}
           />
           {!token && (
-            <p className="text-muted font-mono text-xs">
+            <p className="text-muted text-xs">
               Hosting?{' '}
               <button onClick={onRequireAuth} className="text-accent hover:underline">
                 Sign in
@@ -314,12 +314,12 @@ function GuestView({
                   aria-expanded={open === b.id}
                 >
                   <span className="min-w-0">
-                    <span className="font-display text-fg block truncate font-medium">
+                    <span className="font-display text-fg block truncate">
                       {b.name}
                     </span>
                     <Meta items={[b.type, b.region, b.abv > 0 && `${b.abv}% ABV`]} />
                   </span>
-                  <span className="text-muted shrink-0 font-mono text-xs">
+                  <span className="text-muted shrink-0 text-xs">
                     {logged ? <span className="text-accent">✓ logged</span> : open === b.id ? 'close' : 'log'}
                   </span>
                 </button>
@@ -454,7 +454,7 @@ function HostPanel({ token }: { token: string }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-fg font-medium">{t.label}</p>
-                  <p className="text-accent mt-1 font-mono text-3xl tracking-[0.15em] select-all">
+                  <p className="text-accent mt-1 text-3xl tracking-[0.15em] select-all">
                     {formatCode(t.code)}
                   </p>
                   <Meta
@@ -489,7 +489,7 @@ function HostPanel({ token }: { token: string }) {
 
       {past.length > 0 && (
         <div className="mt-5">
-          <p className="text-muted mb-2 font-mono text-[0.7rem] uppercase tracking-wider">
+          <p className="text-muted mb-2 text-[0.8rem] font-medium">
             Earlier
           </p>
           <ul className="flex flex-col gap-2">
@@ -511,7 +511,7 @@ function HostPanel({ token }: { token: string }) {
                         t.endedAt ? 'ended early' : 'expired',
                       ]}
                     />
-                    <span className="text-muted shrink-0 font-mono text-xs">
+                    <span className="text-muted shrink-0 text-xs">
                       {shown ? 'close' : 'palate'}
                     </span>
                   </button>

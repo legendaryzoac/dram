@@ -69,7 +69,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-fg text-lg font-semibold">Sign in</h2>
+          <h2 className="font-display text-fg text-2xl">Sign in</h2>
           <button
             onClick={onClose}
             className="text-muted hover:text-fg text-xl leading-none"
@@ -106,7 +106,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
             />
             {error && <Notice>{error}</Notice>}
             {!AUTH_CONFIGURED && (
-              <p className="text-muted font-mono text-xs">
+              <p className="text-muted text-xs">
                 Cognito isn’t configured in this build — use the demo below.
               </p>
             )}
@@ -134,7 +134,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
                 >
                   Continue in demo mode →
                 </button>
-                <p className="text-muted text-center font-mono text-[0.7rem]">
+                <p className="text-muted text-center text-[0.7rem]">
                   Demo writes stay in your browser only.
                 </p>
               </>

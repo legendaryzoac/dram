@@ -210,7 +210,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="font-display text-fg text-2xl font-bold sm:text-3xl">Pair</h1>
+        <h1 className="font-display text-fg text-[2.5rem] leading-[1.05] sm:text-5xl">Pair</h1>
         <p className="text-muted mt-1 text-sm">
           Say what you’re having. dram says what to order off the menu, and what
           to pour from your cabinet.
@@ -269,7 +269,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
                 </Field>
               </div>
               {knownCigar && (
-                <p className="text-muted -mt-1 font-mono text-xs">
+                <p className="text-muted -mt-1 text-xs">
                   {knownCigar.name} — usually {knownCigar.strength}
                   {knownCigar.wrapper ? `, ${knownCigar.wrapper} wrapper` : ''} ·{' '}
                   {knownCigar.notes}
@@ -320,13 +320,13 @@ export default function PairingPage({ onRequireAuth }: Props) {
       {submitted && occasion && (
         <section className="flex flex-col gap-6" aria-live="polite">
           <div>
-            <h2 className="font-display text-fg text-xl font-semibold">
+            <h2 className="font-display text-fg text-2xl">
               With{' '}
               {submitted.kind === 'food' ? submitted.text : cigarLabel(submitted.cigar)}
             </h2>
             {submitted.kind === 'food' ? (
               <label className="text-muted mt-2 flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-mono text-xs">read as</span>
+                <span className="text-xs">read as</span>
                 <select
                   className={`${fieldClass} max-w-full py-1`}
                   value={occasion.id}
@@ -341,7 +341,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
                 </select>
               </label>
             ) : (
-              <p className="text-muted mt-1 font-mono text-xs">
+              <p className="text-muted mt-1 text-xs">
                 {submitted.cigar.strength} strength, from {submitted.cigar.strengthSource}
                 {submitted.cigar.wrapper ? ` · ${submitted.cigar.wrapper} wrapper` : ''}
                 {submitted.cigar.known ? ` · ${submitted.cigar.known.notes}` : ''}
@@ -399,7 +399,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
                       <li key={t.text} className="text-fg/90 text-sm">
                         {capitalize(t.text)}
                         {t.favorite && (
-                          <span className="text-muted mt-0.5 block font-mono text-xs">
+                          <span className="text-muted mt-0.5 block text-xs">
                             you rated{' '}
                             <BottleLink bottle={t.favorite} /> {t.favorite.avgRating}/10
                           </span>

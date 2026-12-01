@@ -1,10 +1,9 @@
 /**
- * Minimal app header. dram is used mostly as a phone app, so the top nav is
- * the brand ("zw ~ / dram") on the left and the section switcher on the
- * right: a joined segmented control (cabinet | coffee | pair) whose segments
- * are full-height ≥44px tap targets, plus an optional status line (mock vs
- * live API) as plain mono text on wider screens. The SiteFooter keeps the external links (GitHub / LinkedIn /
- * Email).
+ * App header. dram is used mostly as a phone app, so the top bar is the
+ * wordmark on the left and the three sections on the right as plain words,
+ * the current one underlined in brass. Each link is a ≥44px tap target. An
+ * optional status line (demo data vs live) shows on wider screens. The
+ * SiteFooter keeps the external links.
  */
 import { href, type NavTab } from '../lib/router'
 
@@ -17,38 +16,32 @@ export default function SiteNav({
   active?: NavTab
 }) {
   return (
-    <nav className="bg-site/85 border-line fixed inset-x-0 top-0 z-50 flex h-[60px] items-center justify-between gap-x-3 border-b px-4 backdrop-blur-md sm:px-10">
-      <div className="flex min-w-0 shrink items-baseline gap-2.5">
-        <span className="text-accent font-mono text-sm tracking-wider whitespace-nowrap">
-          zw ~
-        </span>
-        <span className="text-muted font-mono text-xs">/</span>
-        <a href="#/" className="text-accent truncate font-mono text-xs">
+    <nav className="bg-site/90 border-line fixed inset-x-0 top-0 z-50 border-b backdrop-blur-md">
+      <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between gap-x-4 px-5 sm:px-8">
+        <a
+          href="#/"
+          className="font-display text-fg hover:text-accent -mb-1 text-[1.75rem] leading-none italic transition-colors"
+        >
           dram
         </a>
-      </div>
 
-      <div className="flex items-center gap-3">
-        {badge && (
-          <span className="text-muted hidden font-mono text-[0.7rem] tracking-wide whitespace-nowrap md:inline">
-            {badge}
-          </span>
-        )}
-        {/* Segmented section switcher: one joined pill, three segments. Each
-            is a ≥44px-tall tap target, so a thumb lands cleanly on a phone;
-            the dividers mark the boundaries. */}
-        <div className="border-line bg-panel flex shrink-0 items-stretch overflow-hidden rounded-full border">
-          <TabLink to={href.list('alcohol')} current={active === 'alcohol'}>
-            cabinet
-          </TabLink>
-          <span className="bg-line w-px" aria-hidden />
-          <TabLink to={href.list('coffee')} current={active === 'coffee'}>
-            coffee
-          </TabLink>
-          <span className="bg-line w-px" aria-hidden />
-          <TabLink to={href.pair()} current={active === 'pair'}>
-            pair
-          </TabLink>
+        <div className="flex items-center gap-5">
+          {badge && (
+            <span className="text-muted hidden text-xs whitespace-nowrap italic md:inline">
+              {badge}
+            </span>
+          )}
+          <div className="flex items-stretch gap-4 sm:gap-6">
+            <TabLink to={href.list('alcohol')} current={active === 'alcohol'}>
+              Cabinet
+            </TabLink>
+            <TabLink to={href.list('coffee')} current={active === 'coffee'}>
+              Coffee
+            </TabLink>
+            <TabLink to={href.pair()} current={active === 'pair'}>
+              Pairing
+            </TabLink>
+          </div>
         </div>
       </div>
     </nav>
@@ -68,13 +61,17 @@ function TabLink({
     <a
       href={to}
       aria-current={current ? 'page' : undefined}
-      className={`flex min-h-[44px] items-center px-4 font-mono text-xs whitespace-nowrap transition-colors sm:px-5 ${
-        current
-          ? 'bg-accent/15 text-accent'
-          : 'text-muted hover:text-accent'
-      }`}
+      className="group flex min-h-[44px] items-center text-sm whitespace-nowrap"
     >
-      {children}
+      <span
+        className={`border-b pb-0.5 transition-colors ${
+          current
+            ? 'border-accent text-fg'
+            : 'text-muted group-hover:text-fg border-transparent'
+        }`}
+      >
+        {children}
+      </span>
     </a>
   )
 }

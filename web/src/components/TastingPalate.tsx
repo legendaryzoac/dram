@@ -45,14 +45,14 @@ export default function TastingPalate({
         )}
         {palate.favourites.length > 0 && (
           <div>
-            <p className="text-muted mb-1 font-mono text-[0.7rem] tracking-wider uppercase">
+            <p className="text-muted mb-1 text-[0.8rem] font-medium">
               Table favourites
             </p>
             <ol className="flex flex-col gap-1 text-sm">
               {palate.favourites.map((f, i) => (
                 <li key={f.bottleId} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate">
-                    <span className="text-muted mr-2 font-mono text-xs">#{i + 1}</span>
+                    <span className="text-muted mr-2 text-xs">#{i + 1}</span>
                     {linkBottles ? (
                       <a href={href.detail(f.bottleId)} className="text-fg hover:text-accent">
                         {f.name}
@@ -61,7 +61,7 @@ export default function TastingPalate({
                       <span className="text-fg">{f.name}</span>
                     )}
                   </span>
-                  <span className="text-warm shrink-0 font-mono text-xs">
+                  <span className="text-warm shrink-0 text-xs">
                     {f.avgRating}/10 · {f.noteCount}
                   </span>
                 </li>

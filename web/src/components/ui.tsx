@@ -1,36 +1,35 @@
 /**
  * Shared UI primitives, styled with the family design tokens (panel/line/
  * accent/muted). Reused across every screen so buttons, inputs, and cards
- * stay consistent with interp / the adversarial playground. The component
- * language — one emphasis per element, metadata as a quiet mono line rather
- * than pills, hairlines not shadows — is specified in the dram design system.
+ * stay consistent. The component language is a printed spirits list: Bodoni
+ * names, one quiet line of facts in the body face, hairlines not shadows, one
+ * emphasis per element, and square-ish corners throughout.
  */
 import { Fragment, type ReactNode } from 'react'
 
 /** Field chrome without a width — compose with `w-full` (inputClass) or
  *  leave it content-sized for inline selects. */
 export const fieldClass =
-  'rounded-lg border border-line bg-panel px-3 py-2 text-sm ' +
-  'text-fg placeholder-muted outline-none transition-colors focus:border-accent'
+  'rounded-lg border border-line bg-panel/70 px-3 py-2.5 text-sm ' +
+  'text-fg placeholder-muted/80 outline-none transition-colors focus:border-accent'
 
 export const inputClass = `w-full ${fieldClass}`
 
-export const labelClass =
-  'font-mono text-[0.7rem] uppercase tracking-wider text-muted'
+export const labelClass = 'text-[0.8rem] font-medium text-muted'
 
 export const buttonClass =
-  'rounded-lg bg-accent px-4 py-2 text-sm font-medium text-site ' +
-  'transition-colors hover:bg-accent-dim disabled:opacity-50 ' +
+  'rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold tracking-[0.01em] text-site ' +
+  'transition-colors hover:bg-fg disabled:opacity-50 ' +
   'disabled:cursor-not-allowed'
 
 export const ghostButtonClass =
-  'rounded-lg border border-line bg-panel px-4 py-2 text-sm font-medium ' +
+  'rounded-lg border border-line px-5 py-2.5 text-sm font-medium ' +
   'text-fg transition-colors hover:border-accent hover:text-accent'
 
 /** The destructive step of a confirm, in the danger palette — shown only
  *  beside a way out, never as the first thing offered. */
 export const dangerButtonClass =
-  'rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-medium ' +
+  'rounded-lg border border-red-500/40 bg-red-500/10 px-5 py-2.5 text-sm font-medium ' +
   'text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50 ' +
   'disabled:cursor-not-allowed'
 
@@ -43,7 +42,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={`border-line bg-panel/60 rounded-xl border p-4 sm:p-5 ${className}`}
+      className={`border-line bg-panel/50 rounded-xl border p-5 sm:p-6 ${className}`}
     >
       {children}
     </section>
@@ -61,16 +60,14 @@ export function SectionTitle({
   // the hint drops under the title whole, as a subtitle, rather than either
   // of them breaking in the middle.
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-      <h2 className="font-display text-fg text-base font-semibold whitespace-nowrap">
-        {children}
-      </h2>
-      {hint && <span className="text-muted max-w-full truncate font-mono text-xs">{hint}</span>}
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 className="font-display text-fg text-xl whitespace-nowrap">{children}</h2>
+      {hint && <span className="text-muted max-w-full truncate text-xs italic">{hint}</span>}
     </div>
   )
 }
 
-/** A labelled form field: uppercase mono label over the control. */
+/** A labelled form field: a quiet sentence-case label over the control. */
 export function Field({
   label,
   children,
@@ -91,9 +88,9 @@ export function Field({
 export type MetaItem = string | { text: string; tone: 'lead' | 'warm' }
 
 /**
- * One mono line of dot-separated facts in muted, with at most one item
- * emphasised: `scotch · Islay · 43% ABV`. Replaces the rows of type / region
- * / strength pills on cards, the detail header and the hub.
+ * One line of comma-separated facts in muted, with at most one item
+ * emphasised: `Scotch, Islay, 43%`, the way a list prints a bottle's
+ * particulars under its name. Used on cards, the detail header and the hub.
  */
 export function Meta({
   items,
@@ -109,7 +106,7 @@ export function Meta({
   // split what doesn't belong together into a second, deliberate line.
   return (
     <span
-      className={`text-muted block max-w-full min-w-0 truncate font-mono text-xs ${className}`}
+      className={`text-muted block max-w-full min-w-0 truncate text-[0.8rem] tabular-nums ${className}`}
     >
       {shown.map((item, i) => {
         const text = typeof item === 'string' ? item : item.text
@@ -121,12 +118,8 @@ export function Meta({
               tone === 'lead' ? 'text-accent' : tone === 'warm' ? 'text-warm' : undefined
             }
           >
-            {i > 0 && (
-              <span className="text-muted mx-1 opacity-60" aria-hidden>
-                ·
-              </span>
-            )}
-            {text}
+            {i > 0 && <span className="text-muted">, </span>}
+            {i === 0 ? capitalizeFirst(text) : text}
           </span>
         )
       })}
@@ -134,11 +127,15 @@ export function Meta({
   )
 }
 
+function capitalizeFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 /**
  * A ranked result, the same everywhere a list is scored: recommendations,
  * cross-family picks, pairing picks and the hub's picks. Rank, a one-line
  * name (it truncates rather than wraps), an optional mono detail (the type)
- * and score, a score bar when the score exists, and a one-line reason.
+ * and match score at the end of a dotted leader, and a one-line reason.
  */
 export function Row({
   rank,
@@ -160,33 +157,27 @@ export function Row({
   return (
     <button
       onClick={onOpen}
-      className="border-line bg-panel-2/50 hover:border-accent/60 group w-full rounded-lg border p-3 text-left transition-colors"
+      className="border-line-soft group w-full border-b py-3.5 text-left last:border-b-0"
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="text-muted shrink-0 font-mono text-xs">#{rank}</span>
-          <span className="font-display text-fg group-hover:text-accent min-w-0 truncate font-medium transition-colors">
-            {name}
-          </span>
+      <div className="flex items-baseline gap-3">
+        <span className="text-muted w-5 shrink-0 text-xs tabular-nums">{rank}.</span>
+        <span className="font-display text-fg group-hover:text-accent min-w-0 truncate text-[1.05rem] transition-colors">
+          {name}
         </span>
+        <span className="leader" aria-hidden />
         {(detail || pct != null) && (
-          <span className="text-muted shrink-0 pt-0.5 text-right font-mono text-xs">
-            {detail}
+          <span className="text-muted shrink-0 text-right text-xs tabular-nums">
+            {detail && capitalizeFirst(detail)}
             {pct != null && (
               <span className="text-accent">
-                {detail ? ' · ' : ''}
+                {detail ? ', ' : ''}
                 {pct}%
               </span>
             )}
           </span>
         )}
       </div>
-      {pct != null && (
-        <div className="bg-line mt-2 h-1 overflow-hidden rounded-full">
-          <div className="bg-accent h-full rounded-full" style={{ width: `${pct}%` }} />
-        </div>
-      )}
-      <p className="text-muted mt-2 text-sm">{reason}</p>
+      <p className="text-muted mt-1 ml-8 text-sm leading-relaxed">{reason}</p>
     </button>
   )
 }
@@ -212,7 +203,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="border-line bg-panel flex w-fit max-w-full items-stretch overflow-hidden rounded-full border"
+      className="border-line flex w-fit max-w-full items-stretch overflow-hidden rounded-lg border"
     >
       {options.map((o, i) => (
         <Fragment key={o.value}>
@@ -222,10 +213,10 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
-            className={`min-h-[44px] px-4 font-mono text-xs whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-4 text-sm whitespace-nowrap transition-colors ${
               o.value === value
-                ? 'bg-accent/15 text-accent'
-                : 'text-muted hover:text-accent'
+                ? 'bg-accent/12 text-accent'
+                : 'text-muted hover:text-fg'
             }`}
           >
             {o.label}
@@ -242,14 +233,14 @@ export function Segmented<T extends string>({
 export function RatingBadge({ value }: { value: number | null }) {
   if (value == null) {
     return (
-      <span className="text-muted shrink-0 font-mono text-xs whitespace-nowrap">
-        no notes yet
+      <span className="text-muted shrink-0 text-xs whitespace-nowrap italic">
+        Not yet tasted
       </span>
     )
   }
   return (
-    <span className="text-warm inline-flex shrink-0 items-baseline gap-1 font-mono whitespace-nowrap">
-      <span className="text-lg font-medium">{value.toFixed(1)}</span>
+    <span className="text-warm inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap">
+      <span className="font-display text-xl tabular-nums">{value.toFixed(1)}</span>
       <span className="text-muted text-xs">/ 10</span>
     </span>
   )
@@ -257,8 +248,8 @@ export function RatingBadge({ value }: { value: number | null }) {
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="text-muted flex items-center gap-3 py-10 font-mono text-sm">
-      <span className="border-accent inline-block h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" />
+    <div className="text-muted flex items-center gap-3 py-10 text-sm italic">
+      <span className="border-accent inline-block h-3.5 w-3.5 animate-spin rounded-full border border-t-transparent" />
       {label}
     </div>
   )

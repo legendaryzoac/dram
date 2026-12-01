@@ -228,7 +228,7 @@ export default function NoteForm({
         <div className="flex flex-col gap-4">
           <div className="border-line bg-panel-2/40 rounded-xl border p-4">
             <RadarChart flavor={flavor} showValues size={240} />
-            <p className="text-muted mt-1 text-center font-mono text-[0.7rem]">
+            <p className="text-muted mt-1 text-center text-[0.7rem]">
               live flavor preview
             </p>
           </div>
@@ -236,7 +236,7 @@ export default function NoteForm({
           <div className="flex flex-col gap-3">
             {FLAVOR_AXES.map((key) => (
               <label key={key} className="flex items-center gap-3">
-                <span className="text-muted w-14 font-mono text-xs capitalize">
+                <span className="text-muted w-14 text-xs capitalize">
                   {key}
                 </span>
                 <input
@@ -249,7 +249,7 @@ export default function NoteForm({
                   className="flex-1"
                   aria-label={`${key} intensity`}
                 />
-                <span className="text-warm w-4 text-right font-mono text-sm">
+                <span className="text-warm w-4 text-right text-sm">
                   {flavor[key]}
                 </span>
               </label>

@@ -143,19 +143,19 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {bottle.status !== 'cabinet' && (
-            <p className="text-warm mb-1 font-mono text-[0.7rem] tracking-wide uppercase">
+            <p className="text-warm mb-2 text-sm italic first-letter:uppercase">
               {STATUS_LABELS[bottle.status]}
             </p>
           )}
-          <h1 className="font-display text-fg text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display text-fg text-[2.5rem] leading-[1.05] sm:text-5xl">
             {bottle.name}
           </h1>
           {bottle.grape && (
-            <p className="font-display text-warm mt-1 text-lg font-semibold">
+            <p className="font-display text-warm mt-1 text-xl italic">
               {bottle.grape}
             </p>
           )}
-          <p className="text-muted mt-1">{bottle.producer}</p>
+          <p className="text-muted mt-2 text-lg italic">{bottle.producer}</p>
           {/* Two quiet lines, neither of which wraps: what it is (the type
               leads in accent), then its particulars — price first so a long
               style is what gives way if anything must. */}
@@ -182,7 +182,7 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
               zero count would say the same thing twice. */}
           <RatingBadge value={bottle.avgRating} />
           {bottle.noteCount > 0 && (
-            <span className="text-muted font-mono text-xs">
+            <span className="text-muted text-xs">
               {bottle.noteCount} {bottle.noteCount === 1 ? 'note' : 'notes'}
             </span>
           )}
@@ -221,7 +221,7 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
                   className={`${buttonClass} px-3 py-1.5 text-sm`}
                   onClick={startLogging}
                 >
-                  + Log a note
+                  Log a note
                 </button>
               )}
             </div>
@@ -305,26 +305,26 @@ function NoteView({
     <>
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className="flex items-baseline gap-2">
-          <span className="text-warm font-mono text-sm">{note.rating}/10</span>
+          <span className="text-warm text-sm">{note.rating}/10</span>
           {note.taster && (
-            <span className="text-muted font-mono text-xs">
+            <span className="text-muted text-xs">
               {note.taster} · group tasting
             </span>
           )}
           {note.updatedAt && (
-            <span className="text-muted font-mono text-[0.65rem] opacity-70">
+            <span className="text-muted text-[0.65rem] opacity-70">
               edited
             </span>
           )}
         </span>
         <span className="flex items-center gap-3">
-          <span className="text-muted font-mono text-xs">
+          <span className="text-muted text-xs">
             {formatDate(note.createdAt)}
           </span>
           {canEdit && (
             <button
               onClick={onEdit}
-              className="text-muted hover:text-accent font-mono text-xs transition-colors"
+              className="text-muted hover:text-accent text-xs transition-colors"
             >
               edit
             </button>
@@ -337,7 +337,7 @@ function NoteView({
         <NoteLine label={labels.finish} value={note.finish} />
       </dl>
       {brewLine && (
-        <p className="text-accent-dim mt-2 font-mono text-xs">{brewLine}</p>
+        <p className="text-accent-dim mt-2 text-xs">{brewLine}</p>
       )}
     </>
   )
@@ -359,7 +359,7 @@ function NoteLine({ label, value }: { label: string; value: string }) {
   if (!value) return null
   return (
     <div className="flex gap-2">
-      <dt className="text-muted w-20 shrink-0 font-mono text-xs uppercase">
+      <dt className="text-muted w-20 shrink-0 text-sm italic">
         {label}
       </dt>
       <dd className="text-fg/90">{value}</dd>
@@ -371,9 +371,9 @@ function BackLink({ family = 'alcohol' as const }: { family?: 'alcohol' | 'coffe
   return (
     <button
       onClick={() => navigate(href.list(family))}
-      className="text-muted hover:text-accent w-fit font-mono text-sm"
+      className="text-muted hover:text-accent w-fit text-sm"
     >
-      {family === 'coffee' ? '← the coffee bar' : '← the cabinet'}
+      {family === 'coffee' ? '← The coffee bar' : '← The cabinet'}
     </button>
   )
 }

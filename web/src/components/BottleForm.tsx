@@ -198,12 +198,12 @@ export default function BottleForm({ editId, initialFamily }: Props) {
     <div className="mx-auto max-w-xl">
       <button
         onClick={() => navigate(backHref)}
-        className="text-muted hover:text-accent mb-4 font-mono text-sm"
+        className="text-muted hover:text-accent mb-4 text-sm"
       >
-        ← back
+        ← Back
       </button>
       <Panel>
-        <h1 className="font-display text-fg mb-4 text-xl font-semibold">
+        <h1 className="font-display text-fg mb-6 text-[2.5rem] leading-[1.05] sm:text-5xl">
           {editing
             ? coffee
               ? 'Edit coffee'
@@ -436,7 +436,7 @@ export default function BottleForm({ editId, initialFamily }: Props) {
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={busy}
-                className="text-muted font-mono text-xs transition-colors hover:text-red-300 disabled:opacity-50"
+                className="text-muted text-xs transition-colors hover:text-red-300 disabled:opacity-50"
               >
                 Delete this {thing}
               </button>
