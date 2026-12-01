@@ -28,21 +28,18 @@ import {
   type GuestSession,
 } from '../lib/tasting'
 import { loadCorpus, tastingPalate } from '../lib/hub'
-import { navigate, href } from '../lib/router'
 import { useAuth } from './AuthContext'
 import NoteForm from './NoteForm'
 import TastingPalate from './TastingPalate'
 import {
-  Field,
-  Meta,
   Notice,
-  Panel,
   SectionTitle,
   Spinner,
   buttonClass,
   dangerButtonClass,
+  displayInputClass,
   ghostButtonClass,
-  inputClass,
+  labelClass,
 } from './ui'
 
 interface Props {
@@ -83,12 +80,17 @@ export default function TastingPage({ initialCode, onRequireAuth }: Props) {
   }, [])
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-12">
       <header>
-        <p className="text-muted text-xs">dram ~ group tasting</p>
-        <h1 className="font-display text-fg mt-1 text-[2.5rem] leading-[1.05] sm:text-5xl">
+        <h1 className="font-display text-fg text-[2.75rem] leading-[1.02] sm:text-6xl">
           {session ? session.invite.label : 'Group tasting'}
         </h1>
+        {!session && (
+          <p className="text-muted mt-3 max-w-2xl text-[0.95rem] leading-relaxed">
+            Taste together. The host opens a tasting and shares a code; guests
+            log their notes from their own phones, no account needed.
+          </p>
+        )}
       </header>
 
       {endedNotice && <Notice tone="soft">{endedNotice}</Notice>}
@@ -96,25 +98,34 @@ export default function TastingPage({ initialCode, onRequireAuth }: Props) {
       {session ? (
         <GuestView session={session} onUpdate={update} onLeave={leave} />
       ) : (
-        <>
-          {token && <HostPanel token={token} />}
-          <JoinPanel
-            initialCode={initialCode}
-            onJoined={(s) => {
-              setEndedNotice(null)
-              update(s)
-            }}
-          />
-          {!token && (
-            <p className="text-muted text-xs">
-              Hosting?{' '}
-              <button onClick={onRequireAuth} className="text-accent hover:underline">
-                Sign in
-              </button>{' '}
-              to open a tasting and get a code.
-            </p>
+        <div className="grid grid-cols-1 gap-x-12 gap-y-14 lg:grid-cols-12">
+          {token && (
+            <div className="lg:col-span-7">
+              <HostPanel token={token} />
+            </div>
           )}
-        </>
+          <div className={token ? 'lg:col-span-5' : 'max-w-md lg:col-span-6'}>
+            <JoinPanel
+              initialCode={initialCode}
+              onJoined={(s) => {
+                setEndedNotice(null)
+                update(s)
+              }}
+            />
+            {!token && (
+              <p className="text-muted mt-8 text-sm">
+                Hosting?{' '}
+                <button
+                  onClick={onRequireAuth}
+                  className="text-accent hover:text-fg underline decoration-dotted underline-offset-2 transition-colors"
+                >
+                  Sign in
+                </button>{' '}
+                to open a tasting and get a code.
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )
@@ -158,12 +169,15 @@ function JoinPanel({
   }
 
   return (
-    <Panel>
-      <SectionTitle hint="no account needed">Join a tasting</SectionTitle>
-      <form onSubmit={join} className="flex flex-col gap-4 sm:max-w-sm">
-        <Field label="Code from your host">
+    <section>
+      <div className="border-line mb-6 border-b">
+        <SectionTitle hint="no account needed">Join a tasting</SectionTitle>
+      </div>
+      <form onSubmit={join} className="flex flex-col gap-7">
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Code from your host</span>
           <input
-            className={`${inputClass} font-mono text-lg tracking-[0.2em] uppercase`}
+            className={`${displayInputClass} tracking-[0.12em] uppercase tabular-nums`}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="XXXX-XXXX"
@@ -172,23 +186,26 @@ function JoinPanel({
             spellCheck={false}
             maxLength={12}
           />
-        </Field>
-        <Field label="Your name">
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Your name</span>
           <input
-            className={inputClass}
+            className="border-line placeholder-muted/50 focus:border-accent text-fg w-full border-0 border-b bg-transparent px-0 py-2 text-lg outline-none transition-colors focus-visible:outline-none"
             value={taster}
             onChange={(e) => setTaster(e.target.value)}
             placeholder="Sam"
             maxLength={TASTING_LIMITS.taster}
             autoComplete="given-name"
           />
-        </Field>
+        </label>
         {error && <Notice>{error}</Notice>}
-        <button className={buttonClass} disabled={busy || !code.trim() || !taster.trim()}>
-          {busy ? 'Checking…' : 'Join'}
-        </button>
+        <div>
+          <button className={buttonClass} disabled={busy || !code.trim() || !taster.trim()}>
+            {busy ? 'Checking…' : 'Join the tasting'}
+          </button>
+        </div>
       </form>
-    </Panel>
+    </section>
   )
 }
 
@@ -269,62 +286,87 @@ function GuestView({
 
   return (
     <>
-      <Panel className="flex flex-wrap items-center justify-between gap-3">
-        <Meta
-          items={[
-            { text: session.taster, tone: 'lead' },
-            `code ${formatCode(session.code)}`,
-            `ends in ${timeLeft(session.invite.expiresAt, now)}`,
-            session.logged.length > 0 && `${session.logged.length} logged`,
-          ]}
-        />
+      <div className="border-line -mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b pb-8">
+        <p className="text-muted text-[0.95rem] leading-relaxed">
+          Tasting as <span className="text-fg">{session.taster}</span>. Code{' '}
+          <span className="text-accent tracking-[0.08em] tabular-nums">
+            {formatCode(session.code)}
+          </span>
+          , ends in {timeLeft(session.invite.expiresAt, now)}.
+          {session.logged.length > 0 &&
+            ` You’ve logged ${session.logged.length} ${
+              session.logged.length === 1 ? 'bottle' : 'bottles'
+            }.`}
+        </p>
         <button className={ghostButtonClass} onClick={() => onLeave()}>
           Leave
         </button>
-      </Panel>
+      </div>
 
       {table && (
-        <Panel>
-          <SectionTitle hint="everyone's notes at this tasting">The table’s palate</SectionTitle>
+        <section>
+          <div className="border-line mb-5 border-b">
+            <SectionTitle hint="everyone’s notes at this tasting">
+              The table’s palate
+            </SectionTitle>
+          </div>
           <TastingPalate palate={table} />
-        </Panel>
+        </section>
       )}
 
-      <Panel>
-        <SectionTitle hint="tap a bottle to log what you taste">On the shelf</SectionTitle>
+      <section>
+        <div className="border-line mb-4 border-b">
+          <SectionTitle hint="open one to log what you taste">On the shelf</SectionTitle>
+        </div>
         <input
-          className={`${inputClass} mb-4`}
+          className="border-line placeholder-muted/60 focus:border-accent text-fg mb-2 w-full border-0 border-b bg-transparent px-0 py-2.5 text-[0.95rem] outline-none transition-colors focus-visible:outline-none"
           placeholder="Find a bottle…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Find a bottle"
         />
         {error && <Notice>{error}</Notice>}
         {!bottles && !error && <Spinner label="Loading the shelf…" />}
         {bottles && shown.length === 0 && (
-          <p className="text-muted text-sm">Nothing on the shelf matches.</p>
+          <p className="text-muted py-4 text-sm italic">Nothing on the shelf matches.</p>
         )}
-        <ul className="flex flex-col gap-3">
+        <ul>
           {shown.map((b) => {
             const logged = session.logged.includes(b.id)
             return (
-              <li key={b.id} className="border-line bg-panel-2/50 rounded-lg border">
+              <li key={b.id} className="border-line-soft border-b last:border-b-0">
                 <button
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 p-3 text-left"
+                  className="group flex min-h-[44px] w-full items-baseline gap-3 py-3.5 text-left"
                   onClick={() => setOpen(open === b.id ? null : b.id)}
                   aria-expanded={open === b.id}
                 >
                   <span className="min-w-0">
-                    <span className="font-display text-fg block truncate">
+                    <span className="font-display text-fg group-hover:text-accent block truncate text-[1.2rem] transition-colors">
                       {b.name}
                     </span>
-                    <Meta items={[b.type, b.region, b.abv > 0 && `${b.abv}% ABV`]} />
+                    <span className="text-muted mt-0.5 block truncate text-sm">
+                      <span className="italic">{b.producer}</span>,{' '}
+                      {[capitalizeFirst(b.type), b.region, b.abv > 0 && `${b.abv}%`]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
                   </span>
-                  <span className="text-muted shrink-0 text-xs">
-                    {logged ? <span className="text-accent">✓ logged</span> : open === b.id ? 'close' : 'log'}
+                  {/* On a phone the leader gives way so the name keeps its room. */}
+                  <span className="leader self-center max-sm:hidden" aria-hidden />
+                  <span className="ml-auto shrink-0 self-center text-sm">
+                    {open === b.id ? (
+                      <span className="text-muted">Close</span>
+                    ) : logged ? (
+                      <span className="text-accent">Logged ✓</span>
+                    ) : (
+                      <span className="text-accent">
+                        Log<span className="max-sm:hidden"> a note</span>
+                      </span>
+                    )}
                   </span>
                 </button>
                 {open === b.id && (
-                  <div className="border-line border-t p-3">
+                  <div className="pt-2 pb-10">
                     <NoteForm
                       bottleId={b.id}
                       bottleType={b.type}
@@ -344,9 +386,13 @@ function GuestView({
             )
           })}
         </ul>
-      </Panel>
+      </section>
     </>
   )
+}
+
+function capitalizeFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 // ---- host ----
@@ -421,64 +467,62 @@ function HostPanel({ token }: { token: string }) {
   const past = (tastings ?? []).filter((t) => !isLive(t))
 
   return (
-    <Panel>
-      <SectionTitle hint={`codes last ${TASTING_TTL_HOURS} hours`}>Host a tasting</SectionTitle>
-      <form onSubmit={start} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <Field label="Name it (optional)">
-            <input
-              className={inputClass}
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Islay night"
-              maxLength={TASTING_LIMITS.label}
-            />
-          </Field>
-        </div>
+    <section>
+      <div className="border-line mb-6 border-b">
+        <SectionTitle hint={`codes last ${TASTING_TTL_HOURS} hours`}>Host a tasting</SectionTitle>
+      </div>
+      <form onSubmit={start} className="flex flex-col gap-5 sm:flex-row sm:items-end">
+        <label className="flex flex-1 flex-col gap-1">
+          <span className={labelClass}>Name it (optional)</span>
+          <input
+            className="border-line placeholder-muted/50 focus:border-accent text-fg w-full border-0 border-b bg-transparent px-0 py-2 text-lg outline-none transition-colors focus-visible:outline-none"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Islay night"
+            maxLength={TASTING_LIMITS.label}
+          />
+        </label>
         <button className={buttonClass} disabled={busy}>
           {busy ? 'Opening…' : 'Start a tasting'}
         </button>
       </form>
 
       {error && (
-        <div className="mt-3">
+        <div className="mt-4">
           <Notice>{error}</Notice>
         </div>
       )}
       {!tastings && !error && <Spinner label="Loading your tastings…" />}
 
+      {/* A live tasting: the code is the thing people read across a table,
+          so it is the largest type on the page, in brass. */}
       {live.length > 0 && (
-        <ul className="mt-5 flex flex-col gap-3">
+        <ul className="mt-10 flex flex-col gap-10">
           {live.map((t) => (
-            <li key={t.id} className="border-accent/40 bg-accent/5 rounded-lg border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-fg font-medium">{t.label}</p>
-                  <p className="text-accent mt-1 text-3xl tracking-[0.15em] select-all">
-                    {formatCode(t.code)}
-                  </p>
-                  <Meta
-                    className="mt-1"
-                    items={[
-                      `ends in ${timeLeft(t.expiresAt, now)}`,
-                      `${t.noteCount} ${t.noteCount === 1 ? 'note' : 'notes'}`,
-                    ]}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button className={ghostButtonClass} onClick={() => setReload((r) => r + 1)}>
-                    Refresh
-                  </button>
-                  <button className={ghostButtonClass} onClick={() => copy(t.code)}>
-                    {copied === t.code ? 'Copied' : 'Copy link'}
-                  </button>
-                  <button className={dangerButtonClass} onClick={() => end(t.code)}>
-                    End
-                  </button>
-                </div>
+            <li key={t.id} className="border-accent/50 border-y py-6">
+              <p className="text-muted text-sm">
+                <span className="text-fg">{t.label}</span>, live now
+              </p>
+              <p className="font-display text-accent mt-2 text-5xl tracking-[0.08em] tabular-nums select-all sm:text-6xl">
+                {formatCode(t.code)}
+              </p>
+              <p className="text-muted mt-3 text-sm">
+                Ends in {timeLeft(t.expiresAt, now)}. {t.noteCount}{' '}
+                {t.noteCount === 1 ? 'note' : 'notes'} so far.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button className={buttonClass} onClick={() => copy(t.code)}>
+                  {copied === t.code ? 'Link copied' : 'Copy the link'}
+                </button>
+                <button className={ghostButtonClass} onClick={() => setReload((r) => r + 1)}>
+                  Refresh
+                </button>
+                <button className={dangerButtonClass} onClick={() => end(t.code)}>
+                  End the tasting
+                </button>
               </div>
               {palateOf(t) && (
-                <div className="border-line mt-4 border-t pt-4">
+                <div className="border-line-soft mt-6 border-t pt-6">
                   <TastingPalate palate={palateOf(t)!} linkBottles />
                 </div>
               )}
@@ -488,35 +532,36 @@ function HostPanel({ token }: { token: string }) {
       )}
 
       {past.length > 0 && (
-        <div className="mt-5">
-          <p className="text-muted mb-2 text-[0.8rem] font-medium">
-            Earlier
-          </p>
-          <ul className="flex flex-col gap-2">
+        <div className="mt-10">
+          <p className="font-display text-accent text-lg">Earlier tastings</p>
+          <ul>
             {past.map((t) => {
               const shown = openPast === t.id
               const palate = palateOf(t)
               return (
-                <li key={t.id} className="border-line rounded-lg border">
+                <li key={t.id} className="border-line-soft border-b last:border-b-0">
                   <button
-                    className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 text-left"
+                    className="group flex min-h-[44px] w-full items-baseline gap-3 py-3 text-left"
                     onClick={() => setOpenPast(shown ? null : t.id)}
                     aria-expanded={shown}
                   >
-                    <Meta
-                      items={[
-                        { text: t.label, tone: 'lead' },
-                        new Date(t.createdAt).toLocaleDateString(),
-                        `${t.noteCount} ${t.noteCount === 1 ? 'note' : 'notes'}`,
-                        t.endedAt ? 'ended early' : 'expired',
-                      ]}
-                    />
-                    <span className="text-muted shrink-0 text-xs">
-                      {shown ? 'close' : 'palate'}
+                    <span className="min-w-0">
+                      <span className="font-display text-fg group-hover:text-accent block truncate text-[1.1rem] transition-colors">
+                        {t.label}
+                      </span>
+                      <span className="text-muted block text-xs">
+                        {new Date(t.createdAt).toLocaleDateString()},{' '}
+                        {t.noteCount} {t.noteCount === 1 ? 'note' : 'notes'},{' '}
+                        {t.endedAt ? 'ended early' : 'expired'}
+                      </span>
+                    </span>
+                    <span className="leader self-center" aria-hidden />
+                    <span className="text-accent shrink-0 self-center text-sm">
+                      {shown ? 'Close' : 'Palate'}
                     </span>
                   </button>
                   {shown && palate && (
-                    <div className="border-line border-t p-3">
+                    <div className="pt-2 pb-6">
                       <TastingPalate palate={palate} linkBottles />
                     </div>
                   )}
@@ -527,14 +572,11 @@ function HostPanel({ token }: { token: string }) {
         </div>
       )}
 
-      <p className="text-muted mt-4 text-xs">
+      <p className="text-muted mt-10 text-sm leading-relaxed">
         Guests log notes on bottles on the shelf, under their own name. They can’t
         edit bottles or notes, and get no recommendations or pairing. Their notes
-        make up each tasting’s palate and stay off yours.{' '}
-        <button onClick={() => navigate(href.list())} className="text-accent hover:underline">
-          Back to the cabinet
-        </button>
+        make up each tasting’s palate and stay off yours.
       </p>
-    </Panel>
+    </section>
   )
 }
