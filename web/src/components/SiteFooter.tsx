@@ -83,7 +83,7 @@ function AccountLine({ onSignIn }: { onSignIn: () => void }) {
         href={href.account()}
         className="text-accent-dim hover:text-accent transition-colors"
       >
-        Your account
+        Your hub
       </a>
       <span className="opacity-40" aria-hidden>
         /
