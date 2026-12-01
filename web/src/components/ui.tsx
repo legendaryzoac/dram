@@ -167,13 +167,14 @@ export function Row({
         <span className="leader" aria-hidden />
         {(detail || pct != null) && (
           <span className="text-muted shrink-0 text-right text-xs tabular-nums">
-            {detail && capitalizeFirst(detail)}
-            {pct != null && (
-              <span className="text-accent">
-                {detail ? ', ' : ''}
-                {pct}%
+            {/* On a phone the type gives way so the name has the room. */}
+            {detail && (
+              <span className="hidden sm:inline">
+                {capitalizeFirst(detail)}
+                {pct != null ? ', ' : ''}
               </span>
             )}
+            {pct != null && <span className="text-accent">{pct}%</span>}
           </span>
         )}
       </div>

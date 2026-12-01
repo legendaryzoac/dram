@@ -20,7 +20,7 @@ import type {
 import { isCoffee } from '../lib/types'
 import { getApi } from '../lib/api'
 import { href, navigate } from '../lib/router'
-import Narration from './Narration'
+import Narration, { NarrationQuote } from './Narration'
 import { Notice, Row, SectionTitle, Spinner } from './ui'
 
 /** Plain-language hint + blurb for each recommender basis. */
@@ -102,22 +102,16 @@ export default function RecommendationsPanel({
           {/* The narrated pick leads, as a quoted note: the paragraph in the
               reading face, one brass Bodoni quotation mark in the margin. */}
           {result.narration && (
-            <figure className="border-line-soft relative border-b pt-1 pb-7 pl-9">
-              <span
-                aria-hidden
-                className="font-display text-accent absolute -top-2 left-0 text-[3.5rem] leading-none"
-              >
-                “
-              </span>
-              <blockquote className="text-fg text-[1.05rem] leading-[1.7]">
+            <div className="border-line-soft border-b pb-7">
+              <NarrationQuote>
                 <Narration
                   text={result.narration}
                   links={[...result.recommendations, ...crossFamily].map(
                     (r) => ({ name: r.name, id: r.bottleId }),
                   )}
                 />
-              </blockquote>
-            </figure>
+              </NarrationQuote>
+            </div>
           )}
 
           {result.recommendations.length === 0 ? (
