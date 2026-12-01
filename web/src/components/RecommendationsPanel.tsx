@@ -27,7 +27,7 @@ import { Notice, Row, SectionTitle, Spinner } from './ui'
 const BASIS_META: Record<RecommendationBasis, { label: string; blurb: string }> = {
   structured: {
     label: 'matched on metadata',
-    blurb: 'Ranked by structured similarity — region, type, and flavor tags.',
+    blurb: 'Ranked by structured similarity: region, type, and flavor tags.',
   },
   text: {
     label: 'matched on tasting notes',

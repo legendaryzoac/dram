@@ -157,7 +157,7 @@ function JoinPanel({
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 404
-          ? 'No tasting with that code — check it with your host.'
+          ? 'No tasting has that code. Check it with your host.'
           : err instanceof ApiError && err.status === 410
             ? 'That tasting has ended.'
             : err instanceof Error
@@ -234,7 +234,7 @@ function GuestView({
 
   const expired = Date.parse(session.invite.expiresAt) <= now
   useEffect(() => {
-    if (expired) onLeave('That tasting has ended — thanks for pouring along.')
+    if (expired) onLeave('That tasting has ended. Thanks for pouring along.')
   }, [expired, onLeave])
 
   useEffect(() => {
@@ -278,7 +278,7 @@ function GuestView({
       })
     } catch (err) {
       if (err instanceof ApiError && (err.status === 410 || err.status === 404)) {
-        onLeave('Your host has ended this tasting — the notes you saved are kept.')
+        onLeave('Your host has ended this tasting. The notes you saved are kept.')
       }
       throw err
     }
