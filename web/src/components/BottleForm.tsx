@@ -29,17 +29,18 @@ import {
 import { getApi } from '../lib/api'
 import { href, navigate } from '../lib/router'
 import { useAuth } from './AuthContext'
+import { capitalize } from '../lib/recommend'
 import {
-  Field,
-  Panel,
+  Notice,
+  Particular,
   Segmented,
+  Spinner,
+  bareFieldClass,
   buttonClass,
   dangerButtonClass,
+  displayInputClass,
   ghostButtonClass,
-  inputClass,
   labelClass,
-  Notice,
-  Spinner,
 } from './ui'
 
 interface Props {
@@ -52,9 +53,9 @@ interface Props {
 /** The status pill. Short labels so all three fit one pill on a phone; the
  *  line under it says what the chosen one means. */
 const STATUS_OPTIONS = [
-  { value: 'cabinet', label: 'shelf' },
-  { value: 'finished', label: 'finished' },
-  { value: 'tasted', label: 'tasted' },
+  { value: 'cabinet', label: 'On the shelf' },
+  { value: 'finished', label: 'Finished' },
+  { value: 'tasted', label: 'Tasted elsewhere' },
 ] as const satisfies ReadonlyArray<{ value: BottleStatus; label: string }>
 
 function statusHelp(status: BottleStatus, coffee: boolean): string {
@@ -195,137 +196,147 @@ export default function BottleForm({ editId, initialFamily }: Props) {
   const thing = coffee ? 'coffee' : 'bottle'
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto w-full max-w-2xl">
       <button
         onClick={() => navigate(backHref)}
-        className="text-muted hover:text-accent mb-4 font-mono text-sm"
+        className="text-muted hover:text-accent mb-8 text-sm transition-colors"
       >
-        ← back
+        ← Back
       </button>
-      <Panel>
-        <h1 className="font-display text-fg mb-4 text-xl font-semibold">
-          {editing
-            ? coffee
-              ? 'Edit coffee'
-              : 'Edit bottle'
-            : coffee
-              ? 'Add a coffee'
-              : 'Add a bottle'}
-        </h1>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          {/* First, because it frames the entry: a bottle you own, one you
-              finished, or one you tried at a bar and want to remember. */}
-          <div className="flex flex-col gap-1.5">
-            <span className={labelClass}>Status</span>
-            <Segmented
-              label="Status"
-              value={status}
-              onChange={setStatus}
-              options={STATUS_OPTIONS}
-            />
-            <p className="text-muted text-xs">{statusHelp(status, coffee)}</p>
-          </div>
-          <Field label="Name">
+      <h1 className="font-display text-fg mb-8 text-[2.75rem] leading-[1.02] sm:text-6xl">
+        {editing
+          ? coffee
+            ? 'Edit coffee'
+            : 'Edit bottle'
+          : coffee
+            ? 'Add a coffee'
+            : 'Add a bottle'}
+      </h1>
+
+      {/* Laid out like the page it fills in: status, then the name on one
+          large line with the producer in italic beneath, then the
+          particulars as a ruled table. */}
+      <form onSubmit={submit} className="flex flex-col gap-10">
+        {/* First, because it frames the entry: a bottle you own, one you
+            finished, or one you tried at a bar and want to remember. */}
+        <div className="flex flex-col gap-2">
+          <Segmented
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={STATUS_OPTIONS}
+          />
+          <p className="text-muted text-sm italic">{statusHelp(status, coffee)}</p>
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <label className="flex flex-col gap-2">
+            <span className={labelClass}>Name</span>
             <input
-              className={inputClass}
+              className={displayInputClass}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={coffee ? 'Ethiopia Yirgacheffe' : 'Lagavulin 16'}
               required
             />
-          </Field>
-          <Field label={coffee ? 'Roaster' : 'Producer'}>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={labelClass}>{coffee ? 'Roaster' : 'Producer'}</span>
             <input
-              className={inputClass}
+              className="border-line placeholder-muted/50 focus:border-accent text-fg w-full border-0 border-b bg-transparent px-0 py-2 text-lg italic outline-none transition-colors focus-visible:outline-none"
               value={producer}
               onChange={(e) => setProducer(e.target.value)}
               placeholder={coffee ? 'Counter Culture Coffee' : 'Lagavulin'}
               required
             />
-          </Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label={coffee ? 'Origin' : 'Region'}>
-              <input
-                className={inputClass}
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                placeholder={coffee ? 'Yirgacheffe, Ethiopia' : 'Islay'}
-                required
-              />
-            </Field>
-            <Field label="Type">
-              <select
-                className={inputClass}
-                value={type}
-                onChange={(e) => {
-                  const next = e.target.value
-                  // Leaving coffee re-exposes the ABV field; don't leave the
-                  // coffee sentinel 0 (or blank) sitting in it.
-                  if (
-                    isCoffee(type) &&
-                    !isCoffee(next) &&
-                    (abv.trim() === '' || Number(abv) === 0)
-                  ) {
-                    setAbv('43')
-                  }
-                  setType(next)
-                }}
-              >
-                {TYPE_GROUPS.map((g) => (
-                  <optgroup key={g.id} label={g.label}>
-                    {g.types.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-                {/* A stored type outside the canon (an older or API-written
-                    entry) stays selectable rather than silently vanishing. */}
-                {!(BOTTLE_TYPES as readonly string[]).includes(type) && (
-                  <optgroup label="As stored">
-                    <option value={type}>{type}</option>
-                  </optgroup>
-                )}
-              </select>
-            </Field>
-          </div>
+          </label>
+        </div>
+
+        <div className="border-line border-t">
+          <Particular label="Type">
+            <select
+              className={`${bareFieldClass} w-full`}
+              value={type}
+              onChange={(e) => {
+                const next = e.target.value
+                // Leaving coffee re-exposes the ABV field; don't leave the
+                // coffee sentinel 0 (or blank) sitting in it.
+                if (
+                  isCoffee(type) &&
+                  !isCoffee(next) &&
+                  (abv.trim() === '' || Number(abv) === 0)
+                ) {
+                  setAbv('43')
+                }
+                setType(next)
+              }}
+            >
+              {TYPE_GROUPS.map((g) => (
+                <optgroup key={g.id} label={g.label}>
+                  {g.types.map((t) => (
+                    <option key={t} value={t}>
+                      {capitalize(t)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              {/* A stored type outside the canon (an older or API-written
+                  entry) stays selectable rather than silently vanishing. */}
+              {!(BOTTLE_TYPES as readonly string[]).includes(type) && (
+                <optgroup label="As stored">
+                  <option value={type}>{type}</option>
+                </optgroup>
+              )}
+            </select>
+          </Particular>
           {isWine(type) && (
-            <Field label="Grape">
+            <Particular label="Grape">
               <input
-                className={inputClass}
+                className={`${bareFieldClass} w-full`}
                 value={grape}
                 onChange={(e) => setGrape(e.target.value)}
                 placeholder="Cabernet Sauvignon"
               />
-            </Field>
+            </Particular>
           )}
           {isSpirit(type) && (
-            <Field label={type === 'other' ? 'What is it?' : 'Style (optional)'}>
+            <Particular
+              label={type === 'other' ? 'What is it?' : 'Style'}
+              hint={type === 'other' ? undefined : 'optional'}
+            >
               <input
-                className={inputClass}
+                className={`${bareFieldClass} w-full`}
                 value={style}
                 onChange={(e) => setStyle(e.target.value)}
                 placeholder={
                   type === 'other'
-                    ? 'sake · cider · baijiu · aquavit'
-                    : 'single malt · cask strength · reposado · london dry'
+                    ? 'Sake, cider, baijiu, aquavit…'
+                    : 'Single malt, cask strength, reposado…'
                 }
               />
-            </Field>
+            </Particular>
           )}
+          <Particular label={coffee ? 'Origin' : 'Region'}>
+            <input
+              className={`${bareFieldClass} w-full`}
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              placeholder={coffee ? 'Yirgacheffe, Ethiopia' : 'Islay'}
+              required
+            />
+          </Particular>
           {coffee && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Roast (optional)">
+            <>
+              <Particular label="Roast" hint="optional">
                 <select
-                  className={inputClass}
+                  className={`${bareFieldClass} w-full`}
                   value={roast}
                   onChange={(e) => setRoast(e.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">Not set</option>
                   {ROAST_LEVELS.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {capitalize(r)}
                     </option>
                   ))}
                   {/* A stored roast outside the canon (older free-form entry)
@@ -334,70 +345,76 @@ export default function BottleForm({ editId, initialFamily }: Props) {
                     <option value={roast}>{roast}</option>
                   )}
                 </select>
-              </Field>
-              <Field label="Process (optional)">
+              </Particular>
+              <Particular label="Process" hint="optional">
                 <input
-                  className={inputClass}
+                  className={`${bareFieldClass} w-full`}
                   value={process}
                   onChange={(e) => setProcess(e.target.value)}
-                  placeholder="washed / natural / honey"
+                  placeholder="Washed, natural, honey…"
                 />
-              </Field>
-            </div>
+              </Particular>
+            </>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {!coffee && (
-              <Field label="ABV %">
+          {!coffee && (
+            <Particular label="Strength">
+              <span className="flex items-baseline gap-1.5">
                 <input
-                  className={inputClass}
+                  className={`${bareFieldClass} w-14 tabular-nums`}
                   type="number"
                   min={0}
                   max={90}
                   step="0.1"
                   value={abv}
                   onChange={(e) => setAbv(e.target.value)}
+                  aria-label="ABV percent"
                   required
                 />
-              </Field>
-            )}
-            <Field label="Price (optional)">
+                <span className="text-muted text-sm">% ABV</span>
+              </span>
+            </Particular>
+          )}
+          <Particular label="Price" hint="optional">
+            <span className="flex items-baseline gap-1">
+              <span className="text-muted text-sm">$</span>
               <input
-                className={inputClass}
+                className={`${bareFieldClass} w-24 tabular-nums`}
                 type="number"
                 min={0}
                 step="1"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                placeholder="—"
+                aria-label="Price in dollars"
               />
-            </Field>
-          </div>
+            </span>
+          </Particular>
+        </div>
 
-          {error && <Notice>{error}</Notice>}
+        {error && <Notice>{error}</Notice>}
 
-          <div className="flex gap-3">
-            <button className={buttonClass} disabled={busy}>
-              {busy
-                ? 'Saving…'
-                : editing
-                  ? 'Save changes'
-                  : coffee
-                    ? 'Add coffee'
-                    : 'Add bottle'}
-            </button>
-            <button
-              type="button"
-              className={ghostButtonClass}
-              onClick={() => navigate(backHref)}
-              disabled={busy}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        <div className="flex gap-3">
+          <button className={buttonClass} disabled={busy}>
+            {busy
+              ? 'Saving…'
+              : editing
+                ? 'Save changes'
+                : coffee
+                  ? 'Add coffee'
+                  : 'Add bottle'}
+          </button>
+          <button
+            type="button"
+            className={ghostButtonClass}
+            onClick={() => navigate(backHref)}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
 
-        {editing && (
-          <div className="border-line mt-6 border-t pt-4">
+      {editing && (
+          <div className="border-line mt-12 border-t pt-6">
             {confirmDelete ? (
               <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4">
                 <p className="text-sm text-red-300">
@@ -436,14 +453,13 @@ export default function BottleForm({ editId, initialFamily }: Props) {
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={busy}
-                className="text-muted font-mono text-xs transition-colors hover:text-red-300 disabled:opacity-50"
+                className="text-muted text-xs transition-colors hover:text-red-300 disabled:opacity-50"
               >
                 Delete this {thing}
               </button>
             )}
           </div>
         )}
-      </Panel>
     </div>
   )
 }

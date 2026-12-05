@@ -6,7 +6,6 @@
 import { topAxes, type TastingPalate as Palate } from '../lib/hub'
 import { href } from '../lib/router'
 import RadarChart from './RadarChart'
-import { Meta } from './ui'
 
 export default function TastingPalate({
   palate,
@@ -20,56 +19,62 @@ export default function TastingPalate({
   if (!palate.palate || palate.noteCount === 0) {
     return (
       <p className="text-muted text-sm">
-        No notes yet — the table’s palate fills in as people log.
+        No notes yet. The table’s palate fills in as people log.
       </p>
     )
   }
   const leans = topAxes(palate.palate)
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+    <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
       <div className="mx-auto shrink-0">
         <RadarChart flavor={palate.palate} size={200} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <Meta
-          items={[
-            palate.avgRating != null && { text: `${palate.avgRating} / 10 avg`, tone: 'warm' },
-            `${palate.noteCount} ${palate.noteCount === 1 ? 'note' : 'notes'}`,
-            `${palate.tasters.length} ${palate.tasters.length === 1 ? 'taster' : 'tasters'}`,
-          ]}
-        />
-        {leans.length > 0 && (
-          <p className="text-fg/90 text-sm">
-            The table leans <span className="text-accent">{leans.join(' and ')}</span>.
-          </p>
-        )}
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <p className="text-muted text-[0.95rem] leading-relaxed">
+          {palate.noteCount} {palate.noteCount === 1 ? 'note' : 'notes'} from{' '}
+          {palate.tasters.length} {palate.tasters.length === 1 ? 'taster' : 'tasters'}
+          {palate.avgRating != null && (
+            <>
+              , averaging{' '}
+              <span className="text-warm tabular-nums">{palate.avgRating}</span> out of 10
+            </>
+          )}
+          .{leans.length > 0 && <> The table leans {leans.join(' and ')}.</>}
+        </p>
         {palate.favourites.length > 0 && (
           <div>
-            <p className="text-muted mb-1 font-mono text-[0.7rem] tracking-wider uppercase">
-              Table favourites
-            </p>
-            <ol className="flex flex-col gap-1 text-sm">
+            <p className="font-display text-accent text-lg">Table favourites</p>
+            <ol>
               {palate.favourites.map((f, i) => (
-                <li key={f.bottleId} className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    <span className="text-muted mr-2 font-mono text-xs">#{i + 1}</span>
-                    {linkBottles ? (
-                      <a href={href.detail(f.bottleId)} className="text-fg hover:text-accent">
-                        {f.name}
-                      </a>
-                    ) : (
-                      <span className="text-fg">{f.name}</span>
-                    )}
-                  </span>
-                  <span className="text-warm shrink-0 font-mono text-xs">
-                    {f.avgRating}/10 · {f.noteCount}
+                <li
+                  key={f.bottleId}
+                  className="border-line-soft flex items-baseline gap-3 border-b py-2 last:border-b-0"
+                >
+                  <span className="text-muted w-4 shrink-0 text-xs tabular-nums">{i + 1}.</span>
+                  {linkBottles ? (
+                    <a
+                      href={href.detail(f.bottleId)}
+                      className="font-display text-fg hover:text-accent min-w-0 truncate transition-colors"
+                    >
+                      {f.name}
+                    </a>
+                  ) : (
+                    <span className="font-display text-fg min-w-0 truncate">{f.name}</span>
+                  )}
+                  <span className="leader" aria-hidden />
+                  <span className="text-muted shrink-0 text-xs tabular-nums">
+                    <span className="font-display text-warm text-base">{f.avgRating}</span>, from{' '}
+                    {f.noteCount}
                   </span>
                 </li>
               ))}
             </ol>
           </div>
         )}
-        <Meta items={palate.tasters.map(([name, n]) => `${name} ${n}`)} />
+        <p className="text-muted text-sm">
+          <span className="italic">At the table:</span>{' '}
+          {palate.tasters.map(([name, n]) => `${name} (${n})`).join(', ')}
+        </p>
       </div>
     </div>
   )

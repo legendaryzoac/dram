@@ -12,7 +12,7 @@ import type {
 import { completeNewPassword, signIn, AUTH_CONFIGURED } from '../lib/auth'
 import { USE_MOCK } from '../lib/api'
 import { useAuth } from './AuthContext'
-import { buttonClass, ghostButtonClass, inputClass, Notice } from './ui'
+import { buttonClass, ghostButtonClass, labelClass, Notice } from './ui'
 
 type Phase =
   | { phase: 'login' }
@@ -59,20 +59,31 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // Fields on a rule, as everywhere else in dram.
+  const ruledInput =
+    'border-line focus:border-accent text-fg w-full border-0 border-b bg-transparent ' +
+    'px-0 py-2 text-base outline-none transition-colors focus-visible:outline-none ' +
+    'disabled:opacity-50'
+
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="border-line bg-panel w-full max-w-sm rounded-xl border p-6 shadow-2xl"
+        className="border-line bg-panel w-full max-w-sm rounded-xl border px-7 pt-6 pb-7"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-fg text-lg font-semibold">Sign in</h2>
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 id="auth-title" className="font-display text-fg text-3xl">
+            Sign in
+          </h2>
           <button
             onClick={onClose}
-            className="text-muted hover:text-fg text-xl leading-none"
+            className="text-muted hover:text-fg -mr-2 flex h-11 w-11 items-center justify-center text-2xl leading-none transition-colors"
             aria-label="Close"
           >
             ×
@@ -80,34 +91,38 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {phase.phase === 'login' ? (
-          <form onSubmit={submitLogin} className="flex flex-col gap-3">
-            <p className="text-muted text-sm">
-              Writing needs an account — reads are open to everyone.
+          <form onSubmit={submitLogin} className="flex flex-col gap-5">
+            <p className="text-muted text-sm leading-relaxed">
+              Anyone can browse. Sign in to add bottles and log notes.
             </p>
-            <input
-              className={inputClass}
-              type="email"
-              placeholder="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={!AUTH_CONFIGURED}
-              required
-            />
-            <input
-              className={inputClass}
-              type="password"
-              placeholder="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={!AUTH_CONFIGURED}
-              required
-            />
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Email</span>
+              <input
+                className={ruledInput}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={!AUTH_CONFIGURED}
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Password</span>
+              <input
+                className={ruledInput}
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={!AUTH_CONFIGURED}
+                required
+              />
+            </label>
             {error && <Notice>{error}</Notice>}
             {!AUTH_CONFIGURED && (
-              <p className="text-muted font-mono text-xs">
-                Cognito isn’t configured in this build — use the demo below.
+              <p className="text-muted text-xs italic">
+                Accounts aren’t set up in this build. Use demo mode below.
               </p>
             )}
             <button
@@ -132,10 +147,10 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
                     onClose()
                   }}
                 >
-                  Continue in demo mode →
+                  Continue in demo mode
                 </button>
-                <p className="text-muted text-center font-mono text-[0.7rem]">
-                  Demo writes stay in your browser only.
+                <p className="text-muted -mt-2 text-center text-xs italic">
+                  Changes in demo mode stay in this browser.
                 </p>
               </>
             )}
@@ -143,22 +158,24 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
         ) : (
           <form
             onSubmit={(e) => submitNewPassword(e, phase.user)}
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-5"
           >
-            <p className="text-muted text-sm">
-              Choose a password to finish setting up your account (12+
-              characters).
+            <p className="text-muted text-sm leading-relaxed">
+              Choose a password to finish setting up your account. Use at least
+              12 characters.
             </p>
-            <input
-              className={inputClass}
-              type="password"
-              placeholder="new password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={12}
-              required
-            />
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>New password</span>
+              <input
+                className={ruledInput}
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={12}
+                required
+              />
+            </label>
             {error && <Notice>{error}</Notice>}
             <button className={`${buttonClass} w-full`} disabled={busy}>
               {busy ? 'Saving…' : 'Set password'}

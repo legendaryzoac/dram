@@ -1,28 +1,32 @@
 @import "tailwindcss";
 
-/* "Speakeasy" palette — dram deliberately departs from the cold technical
-   tokens of the sibling sites: warm near-black leather neutrals with a brass
-   accent and an oxblood secondary, so whiskey, wine, and coffee all read as
-   evening drinks in it. Token *names* still match the family so shared
-   components port unchanged. */
+/* "Back bar" palette: oak-black and parchment with a brass accent and an
+   oxblood-rose secondary, the colors of a dimly lit spirits list. Token
+   *names* still match the sibling sites so shared components port unchanged.
+   Contrast: fg 13:1, muted 6.3:1, accent 7:1, warm 6.4:1 on `site`. */
 @theme {
-  --color-site: #121110;
-  --color-panel: #1b1917;
-  --color-panel-2: #252220;
-  --color-accent: #d4af5e;
-  --color-accent-dim: #b3913f;
-  --color-fg: #f4f0e8;
-  --color-muted: #9d968a;
-  --color-line: #383430;
+  --color-site: #15110d;
+  --color-panel: #1d1813;
+  --color-panel-2: #262019;
+  --color-accent: #c4a062;
+  --color-accent-dim: #a3844c;
+  --color-fg: #ecdfc6;
+  --color-muted: #a3937a;
+  --color-line: #3a3027;
+  --color-line-soft: #2a221c;
 
-  /* Oxblood secondary — radar fill, ratings, price, narration. Lifted a
-     shade from the swatch (#c15b50) to clear WCAG AA 4.5:1 for the small
-     text it colors on panel backgrounds. */
-  --color-warm: #cd695c;
+  /* Oxblood-rose secondary — ratings, the radar fill, narration. */
+  --color-warm: #d38c74;
 
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  /* Bodoni for names and headings (the spirits-label voice), Hanken Grotesk
+     for everything you read or type. `mono` is kept as an alias of the body
+     face so any leftover utility still lands in the house type. */
+  --font-display: "Bodoni Moda", "Didot", serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "Hanken Grotesk", system-ui, sans-serif;
+
+  --radius-lg: 3px;
+  --radius-xl: 4px;
 }
 
 html {
@@ -35,6 +39,50 @@ body {
   color: var(--color-fg);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "kern", "liga";
+}
+
+/* Bodoni's optical-size axis does the work of a type scale: hairlines stay
+   fine at headline sizes and sturdy at row sizes. */
+.font-display {
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+}
+
+/* Figures in a column (ratings, scores, ABV) line up. */
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A dotted leader between a name and its figure, as on a printed list. */
+.leader {
+  flex: 1 1 1.5rem;
+  min-width: 1rem;
+  align-self: baseline;
+  border-bottom: 1px dotted color-mix(in oklab, var(--color-muted) 45%, transparent);
+  transform: translateY(-0.3em);
+}
+
+/* In the base layer so a control that shows focus its own way (a ruled
+   row, a field on a rule) can turn the outline off with a utility. */
+@layer base {
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -59,7 +107,7 @@ body {
 select {
   -webkit-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239d968a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5l3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23a3937a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5l3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 0.75rem;

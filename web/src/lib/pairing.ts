@@ -1012,7 +1012,7 @@ function reasonFor(occasion: Occasion, b: Bottle, aff: number): string {
   if (shared.length > 0) bits.push(`brings the ${shared.slice(0, 2).join(' & ')} it wants`)
   if (rated && (b.avgRating ?? 0) >= 8) bits.push(rated)
 
-  return capitalize(bits.slice(0, 2).join(' · ') || 'a reasonable match')
+  return capitalize(bits.slice(0, 2).join(', ') || 'a reasonable match')
 }
 
 // ---- ordering off a menu ----

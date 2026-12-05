@@ -58,7 +58,7 @@ function Inner() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteNav
-        badge={USE_MOCK ? 'mock API · demo data' : 'live API'}
+        badge={USE_MOCK ? 'Demo data' : undefined}
         active={
           route.name === 'list'
             ? route.family
@@ -68,13 +68,13 @@ function Inner() {
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-[76px] pb-6 sm:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-[100px] pb-6 sm:px-8">
         <Routed onRequireAuth={() => setAuthOpen(true)} />
 
         <SiteFooter
           note={
             USE_MOCK
-              ? 'Running on the in-browser mock API — every write stays local.'
+              ? 'Demo mode: changes stay in this browser.'
               : undefined
           }
           onSignIn={() => setAuthOpen(true)}

@@ -1,10 +1,10 @@
 /**
  * Bottle detail (route `#/bottles/:id`) — serves both families. Lays out:
- *   - bottle meta: a "finished" / "tasted elsewhere" eyebrow when it isn't
- *     on the shelf, the name, producer, then two lines that never wrap —
- *     type · region · ABV, and price · style (or roast · process) — beside a
- *     single-row rating + note-count + edit cluster,
- *   - the D3 radar of its averaged flavor profile,
+ *   - a title block: a "finished" / "tasted elsewhere" line when it isn't on
+ *     the shelf, the name, producer and grape, the average rating as the one
+ *     large figure, and a short table of particulars (type, style, region,
+ *     strength, price; roast and process for coffee), with
+ *   - the D3 radar of its averaged flavor profile beside it,
  *   - the "like this" recommendations panel (with cross-family picks),
  *   - the tasting-notes list (coffee wears aroma / flavor / aftertaste, shows
  *     brew metadata, and each of your notes can be edited in place), and
@@ -27,10 +27,7 @@ import RadarChart from './RadarChart'
 import RecommendationsPanel from './RecommendationsPanel'
 import NoteForm, { type BrewSuggestions } from './NoteForm'
 import {
-  Meta,
   Notice,
-  Panel,
-  RatingBadge,
   SectionTitle,
   Spinner,
   buttonClass,
@@ -139,95 +136,93 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
     <div className="flex flex-col gap-6">
       <BackLink family={familyOf(bottle.type)} />
 
-      {/* header: meta left; one row of rating · count · edit right */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+      {/* Title block, set like a label: name, producer and grape, the
+          rating as the one large figure, then the particulars as a short
+          ruled table. The radar sits beside it on desktop, under it on a
+          phone, so the bottle's character reads before anything else. */}
+      <header className="border-line grid grid-cols-1 gap-x-12 gap-y-10 border-b pb-10 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
           {bottle.status !== 'cabinet' && (
-            <p className="text-warm mb-1 font-mono text-[0.7rem] tracking-wide uppercase">
+            <p className="text-warm mb-3 text-sm italic first-letter:uppercase">
               {STATUS_LABELS[bottle.status]}
             </p>
           )}
-          <h1 className="font-display text-fg text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display text-fg text-[2.75rem] leading-[1.02] sm:text-6xl">
             {bottle.name}
           </h1>
-          {bottle.grape && (
-            <p className="font-display text-warm mt-1 text-lg font-semibold">
-              {bottle.grape}
+          <p className="text-muted mt-3 text-lg italic">
+            {bottle.producer}
+            {bottle.grape && <span className="text-warm not-italic">, {bottle.grape}</span>}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            {bottle.noteCount > 0 && bottle.avgRating != null ? (
+              <p className="flex items-baseline gap-3">
+                <span className="font-display text-warm text-6xl leading-none tabular-nums">
+                  {bottle.avgRating.toFixed(1)}
+                </span>
+                <span className="text-muted text-sm leading-snug">
+                  out of 10
+                  <br />
+                  from {bottle.noteCount} {bottle.noteCount === 1 ? 'note' : 'notes'}
+                </span>
+              </p>
+            ) : (
+              <p className="text-muted text-lg italic">Not yet tasted</p>
+            )}
+            {token && (
+              <button
+                className={`${ghostButtonClass} px-4 py-2 text-xs`}
+                onClick={() => navigate(href.edit(bottle.id))}
+              >
+                {coffee ? 'Edit coffee' : 'Edit bottle'}
+              </button>
+            )}
+          </div>
+
+          <dl className="border-line mt-8 border-t text-sm">
+            {particulars(bottle, coffee).map(([label, value]) => (
+              <div key={label} className="border-line-soft flex gap-4 border-b py-2.5">
+                <dt className="text-muted w-24 shrink-0">{label}</dt>
+                <dd className="text-fg min-w-0">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="lg:col-span-5">
+          <p className="font-display text-fg mb-1 text-xl">Flavor profile</p>
+          <p className="text-muted mb-4 text-xs italic">
+            Averaged across every note, on the {FLAVOR_AXES.length} axes all bottles share.
+          </p>
+          {hasProfile ? (
+            <RadarChart flavor={profile} showValues size={300} />
+          ) : (
+            <p className="text-muted text-sm">
+              No flavor profile yet. Log a tasting note to draw it.
             </p>
           )}
-          <p className="text-muted mt-1">{bottle.producer}</p>
-          {/* Two quiet lines, neither of which wraps: what it is (the type
-              leads in accent), then its particulars — price first so a long
-              style is what gives way if anything must. */}
-          <Meta
-            className="mt-3"
-            items={[
-              { text: bottle.type, tone: 'lead' },
-              bottle.region,
-              !coffee && `${bottle.abv}% ABV`,
-            ]}
-          />
-          <Meta
-            className="mt-1"
-            items={[
-              bottle.price != null && `$${bottle.price}`,
-              ...(coffee
-                ? [bottle.roast && `${bottle.roast} roast`, bottle.process]
-                : [bottle.style]),
-            ]}
-          />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {/* RatingBadge already reads "no notes yet" when unrated, so the
-              zero count would say the same thing twice. */}
-          <RatingBadge value={bottle.avgRating} />
-          {bottle.noteCount > 0 && (
-            <span className="text-muted font-mono text-xs">
-              {bottle.noteCount} {bottle.noteCount === 1 ? 'note' : 'notes'}
-            </span>
-          )}
-          {token && (
-            <button
-              className={`${ghostButtonClass} px-3 py-1 text-xs`}
-              onClick={() => navigate(href.edit(bottle.id))}
-            >
-              {coffee ? 'Edit coffee' : 'Edit bottle'}
-            </button>
-          )}
-        </div>
-      </div>
+      </header>
 
-      {/* two columns on desktop: radar + notes | recommendations */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <Panel>
-            <SectionTitle hint={`${FLAVOR_AXES.length} shared axes`}>
-              Flavor profile
-            </SectionTitle>
-            {hasProfile ? (
-              <RadarChart flavor={profile} showValues size={300} />
-            ) : (
-              <p className="text-muted text-sm">
-                No flavor profile yet — log a tasting note to build the radar.
-              </p>
-            )}
-          </Panel>
-
-          <Panel>
+      {/* two columns on desktop: notes | recommendations */}
+      <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12">
+        <div className="flex flex-col gap-6 lg:col-span-7">
+          <section>
             <div className="flex items-center justify-between">
               <SectionTitle>Tasting notes</SectionTitle>
               {!logging && (
                 <button
-                  className={`${buttonClass} px-3 py-1.5 text-sm`}
+                  className={`${buttonClass} px-4 py-2 text-sm`}
                   onClick={startLogging}
                 >
-                  + Log a note
+                  Log a note
                 </button>
               )}
             </div>
 
             {logging && (
-              <div className="border-line mb-5 rounded-xl border border-dashed p-4">
+              <div className="border-line border-b pt-4 pb-10">
                 <NoteForm
                   bottleId={bottle.id}
                   bottleType={bottle.type}
@@ -244,12 +239,9 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
               </p>
             )}
 
-            <ul className="mt-4 flex flex-col gap-4">
+            <ul className="border-line border-t">
               {notes.map((note) => (
-                <li
-                  key={note.id}
-                  className="border-line bg-panel-2/50 rounded-lg border p-4"
-                >
+                <li key={note.id} className="border-line-soft border-b py-5">
                   {editingNoteId === note.id ? (
                     <NoteForm
                       bottleId={bottle.id}
@@ -272,10 +264,10 @@ export default function BottleDetail({ id, onRequireAuth }: Props) {
                 </li>
               ))}
             </ul>
-          </Panel>
+          </section>
         </div>
 
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-5">
           <RecommendationsPanel
             key={reloadKey}
             bottleId={bottle.id}
@@ -305,45 +297,70 @@ function NoteView({
     <>
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className="flex items-baseline gap-2">
-          <span className="text-warm font-mono text-sm">{note.rating}/10</span>
+          <span className="font-display text-warm text-xl tabular-nums">
+            {note.rating}
+            <span className="text-muted font-body text-xs"> / 10</span>
+          </span>
           {note.taster && (
-            <span className="text-muted font-mono text-xs">
-              {note.taster} · group tasting
+            <span className="text-muted text-xs">
+              {note.taster}, at a group tasting
             </span>
           )}
           {note.updatedAt && (
-            <span className="text-muted font-mono text-[0.65rem] opacity-70">
+            <span className="text-muted text-xs italic opacity-80">
               edited
             </span>
           )}
         </span>
         <span className="flex items-center gap-3">
-          <span className="text-muted font-mono text-xs">
+          <span className="text-muted text-xs">
             {formatDate(note.createdAt)}
           </span>
           {canEdit && (
             <button
               onClick={onEdit}
-              className="text-muted hover:text-accent font-mono text-xs transition-colors"
+              className="text-muted hover:text-accent text-xs transition-colors"
             >
-              edit
+              Edit
             </button>
           )}
         </span>
       </div>
-      <dl className="flex flex-col gap-1.5 text-sm">
+      <dl className="flex flex-col gap-2 text-[0.95rem] leading-relaxed">
         <NoteLine label={labels.nose} value={note.nose} />
         <NoteLine label={labels.palate} value={note.palate} />
         <NoteLine label={labels.finish} value={note.finish} />
       </dl>
       {brewLine && (
-        <p className="text-accent-dim mt-2 font-mono text-xs">{brewLine}</p>
+        <p className="text-accent-dim mt-2 text-xs">{brewLine}</p>
       )}
     </>
   )
 }
 
-/** "Fellow Ode Gen 2 · V60 pour over · grind 4.33 · 1:15 · 3:02" */
+/** The title block's table: what it is, where from, how strong, what it
+ *  cost. Empty fields are left out rather than shown as dashes. */
+function particulars(
+  bottle: BottleDetailData['bottle'],
+  coffee: boolean,
+): [string, string][] {
+  const rows: [string, string | null | undefined | false][] = [
+    ['Type', capitalizeFirst(bottle.type)],
+    ['Style', !coffee && bottle.style],
+    [coffee ? 'Origin' : 'Region', bottle.region],
+    ['Strength', !coffee && `${bottle.abv}% ABV`],
+    ['Roast', coffee && bottle.roast && capitalizeFirst(bottle.roast)],
+    ['Process', coffee && bottle.process],
+    ['Price', bottle.price != null && `$${bottle.price}`],
+  ]
+  return rows.filter((r): r is [string, string] => Boolean(r[1]))
+}
+
+function capitalizeFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** "Fellow Ode Gen 2, V60 pour over, grind 4.33, 1:15, 3:02" */
 function formatBrew(brew: NonNullable<TastingNote['brew']>): string | null {
   const parts = [
     brew.grinder,
@@ -352,14 +369,14 @@ function formatBrew(brew: NonNullable<TastingNote['brew']>): string | null {
     brew.ratio,
     brew.time,
   ].filter(Boolean)
-  return parts.length > 0 ? parts.join(' · ') : null
+  return parts.length > 0 ? parts.join(', ') : null
 }
 
 function NoteLine({ label, value }: { label: string; value: string }) {
   if (!value) return null
   return (
-    <div className="flex gap-2">
-      <dt className="text-muted w-20 shrink-0 font-mono text-xs uppercase">
+    <div className="flex gap-3">
+      <dt className="text-muted w-20 shrink-0 pt-px text-sm italic">
         {label}
       </dt>
       <dd className="text-fg/90">{value}</dd>
@@ -371,9 +388,9 @@ function BackLink({ family = 'alcohol' as const }: { family?: 'alcohol' | 'coffe
   return (
     <button
       onClick={() => navigate(href.list(family))}
-      className="text-muted hover:text-accent w-fit font-mono text-sm"
+      className="text-muted hover:text-accent w-fit text-sm"
     >
-      {family === 'coffee' ? '← the coffee bar' : '← the cabinet'}
+      {family === 'coffee' ? '← The coffee bar' : '← The cabinet'}
     </button>
   )
 }

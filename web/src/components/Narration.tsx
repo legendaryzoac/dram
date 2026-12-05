@@ -92,23 +92,31 @@ function linkify(text: string, matcher: Matcher | null): ReactNode {
 }
 
 /**
- * The warm box that holds narrated prose, or its loading / unavailable /
- * signed-out states. The ✦ label names what it is: "narrated pick" on a
- * bottle page, "narrated pairing" on the pair tab.
+ * Narrated prose set as a quoted note: the paragraph in the reading face at
+ * a comfortable size, one brass Bodoni quotation mark hanging in the margin.
+ * Leads the recommendations on a bottle page and the pour list on the pair
+ * tab. Its loading and unavailable states sit in the same indent, quietly.
  */
-export function NarrationBox({
-  label,
+export function NarrationQuote({
   children,
+  quiet = false,
 }: {
-  label: string
   children: ReactNode
+  /** A status line rather than prose: no quotation mark, muted. */
+  quiet?: boolean
 }) {
+  if (quiet) {
+    return <div className="text-muted pl-9 text-sm italic">{children}</div>
+  }
   return (
-    <div className="border-warm/30 bg-warm/5 rounded-lg border px-4 py-3">
-      <div className="text-warm mb-1 flex items-center gap-1.5 font-mono text-[0.7rem] tracking-wide">
-        <span aria-hidden>✦</span> {label}
-      </div>
-      {children}
-    </div>
+    <figure className="relative pt-1 pl-9">
+      <span
+        aria-hidden
+        className="font-display text-accent absolute -top-2 left-0 text-[3.5rem] leading-none"
+      >
+        “
+      </span>
+      <blockquote className="text-fg text-[1.05rem] leading-[1.7]">{children}</blockquote>
+    </figure>
   )
 }

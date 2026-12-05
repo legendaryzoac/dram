@@ -18,12 +18,12 @@ import { NOTE_FIELD_LABELS } from '../lib/noteFields'
 import { useAuth } from './AuthContext'
 import RadarChart from './RadarChart'
 import {
-  Field,
+  Notice,
+  Particular,
+  bareFieldClass,
   buttonClass,
   ghostButtonClass,
-  inputClass,
   labelClass,
-  Notice,
 } from './ui'
 
 export interface BrewSuggestions {
@@ -117,37 +117,27 @@ export default function NoteForm({
     }
   }
 
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {/* left: the words */}
-        <div className="flex flex-col gap-4">
-          <Field label={labels.nose}>
-            <textarea
-              className={`${inputClass} min-h-[70px] resize-y`}
-              placeholder={labels.nosePh}
-              value={nose}
-              onChange={(e) => setNose(e.target.value)}
-            />
-          </Field>
-          <Field label={labels.palate}>
-            <textarea
-              className={`${inputClass} min-h-[70px] resize-y`}
-              placeholder={labels.palatePh}
-              value={palate}
-              onChange={(e) => setPalate(e.target.value)}
-            />
-          </Field>
-          <Field label={labels.finish}>
-            <textarea
-              className={`${inputClass} min-h-[70px] resize-y`}
-              placeholder={labels.finishPh}
-              value={finish}
-              onChange={(e) => setFinish(e.target.value)}
-            />
-          </Field>
+  // Prose fields grow with what's written (where the browser can), so the
+  // form reads like the note it will become.
+  const prose = `${bareFieldClass} field-sizing-content w-full resize-none leading-relaxed`
 
-          <Field label={`Rating — ${rating} / 10`}>
+  return (
+    // Sized by its container, not the screen: one column in the bottle page's
+    // notes column, two where it's given the room.
+    <form onSubmit={submit} className="@container flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 @3xl:grid-cols-2">
+        {/* left: the rating, then the words, set like a finished note */}
+        <div className="flex flex-col gap-8">
+          <label className="flex flex-col gap-3">
+            <span className="flex items-baseline justify-between">
+              <span className={labelClass}>Rating</span>
+              <span className="text-muted text-xs">
+                <span className="font-display text-warm text-4xl tabular-nums">
+                  {rating}
+                </span>{' '}
+                / 10
+              </span>
+            </span>
             <input
               type="range"
               min={1}
@@ -156,18 +146,50 @@ export default function NoteForm({
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
               className="w-full"
+              aria-label="Rating out of 10"
             />
-          </Field>
+          </label>
+
+          <div className="border-line border-t">
+            <Particular label={labels.nose}>
+              <textarea
+                className={prose}
+                rows={2}
+                placeholder={labels.nosePh}
+                value={nose}
+                onChange={(e) => setNose(e.target.value)}
+              />
+            </Particular>
+            <Particular label={labels.palate}>
+              <textarea
+                className={prose}
+                rows={2}
+                placeholder={labels.palatePh}
+                value={palate}
+                onChange={(e) => setPalate(e.target.value)}
+              />
+            </Particular>
+            <Particular label={labels.finish}>
+              <textarea
+                className={prose}
+                rows={2}
+                placeholder={labels.finishPh}
+                value={finish}
+                onChange={(e) => setFinish(e.target.value)}
+              />
+            </Particular>
+          </div>
 
           {coffee && (
-            <fieldset className="border-line rounded-xl border border-dashed p-3">
-              <legend className={`${labelClass} px-1`}>
-                How it was brewed (optional)
+            <fieldset>
+              <legend className="font-display text-fg mb-1 text-lg">
+                How it was brewed
+                <span className="text-muted font-body ml-2 text-xs italic">optional</span>
               </legend>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Grinder">
+              <div className="border-line border-t">
+                <Particular label="Grinder">
                   <input
-                    className={inputClass}
+                    className={`${bareFieldClass} w-full`}
                     list="brew-grinders"
                     value={grinder}
                     onChange={(e) => setGrinder(e.target.value)}
@@ -178,10 +200,10 @@ export default function NoteForm({
                       <option key={g} value={g} />
                     ))}
                   </datalist>
-                </Field>
-                <Field label="Method / machine">
+                </Particular>
+                <Particular label="Method">
                   <input
-                    className={inputClass}
+                    className={`${bareFieldClass} w-full`}
                     list="brew-methods"
                     value={method}
                     onChange={(e) => setMethod(e.target.value)}
@@ -192,53 +214,50 @@ export default function NoteForm({
                       <option key={m} value={m} />
                     ))}
                   </datalist>
-                </Field>
-                <Field label="Grind size">
+                </Particular>
+                <Particular label="Grind size">
                   <input
-                    className={inputClass}
+                    className={`${bareFieldClass} w-full tabular-nums`}
                     value={grindSize}
                     onChange={(e) => setGrindSize(e.target.value)}
                     placeholder="4.33"
                   />
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Ratio">
-                    <input
-                      className={inputClass}
-                      value={ratio}
-                      onChange={(e) => setRatio(e.target.value)}
-                      placeholder="1:15"
-                    />
-                  </Field>
-                  <Field label="Time">
-                    <input
-                      className={inputClass}
-                      value={time}
-                      onChange={(e) => setTime(e.target.value)}
-                      placeholder="3:02"
-                    />
-                  </Field>
-                </div>
+                </Particular>
+                <Particular label="Ratio">
+                  <input
+                    className={`${bareFieldClass} w-full tabular-nums`}
+                    value={ratio}
+                    onChange={(e) => setRatio(e.target.value)}
+                    placeholder="1:15"
+                  />
+                </Particular>
+                <Particular label="Time">
+                  <input
+                    className={`${bareFieldClass} w-full tabular-nums`}
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    placeholder="3:02"
+                  />
+                </Particular>
               </div>
             </fieldset>
           )}
         </div>
 
-        {/* right: sliders + live radar */}
-        <div className="flex flex-col gap-4">
-          <div className="border-line bg-panel-2/40 rounded-xl border p-4">
-            <RadarChart flavor={flavor} showValues size={240} />
-            <p className="text-muted mt-1 text-center font-mono text-[0.7rem]">
-              live flavor preview
+        {/* right: the flavor sliders and their live radar */}
+        <div className="grid grid-cols-1 items-center gap-x-8 gap-y-4 @lg:grid-cols-2 @3xl:grid-cols-1">
+          <div className="@lg:col-span-2 @3xl:col-span-1">
+            <p className="font-display text-fg text-lg">Flavor</p>
+            <p className="text-muted text-xs italic">
+              Zero to five on each axis. The radar draws as you go.
             </p>
           </div>
+          <RadarChart flavor={flavor} showValues size={240} />
 
           <div className="flex flex-col gap-3">
             {FLAVOR_AXES.map((key) => (
               <label key={key} className="flex items-center gap-3">
-                <span className="text-muted w-14 font-mono text-xs capitalize">
-                  {key}
-                </span>
+                <span className="text-muted w-16 text-sm capitalize">{key}</span>
                 <input
                   type="range"
                   min={0}
@@ -249,7 +268,7 @@ export default function NoteForm({
                   className="flex-1"
                   aria-label={`${key} intensity`}
                 />
-                <span className="text-warm w-4 text-right font-mono text-sm">
+                <span className="text-warm w-4 text-right text-sm tabular-nums">
                   {flavor[key]}
                 </span>
               </label>

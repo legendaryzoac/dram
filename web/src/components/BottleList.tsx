@@ -1,7 +1,9 @@
 /**
  * Bottle list — one component, two tabs: the cabinet (route `#/`, alcohol) and
- * the coffee bar (route `#/coffee`). Cards showing name / producer, average
- * rating, one meta line (type · region · strength), and note count, with
+ * the coffee bar (route `#/coffee`). Laid out like a bar's spirits list:
+ * grouped under a heading per type (per roast for coffee), each bottle a
+ * name with a dotted leader to its average rating, and one line of
+ * particulars beneath (producer, grape, region, strength), with
  * client-side search plus type/roast, region, status, and notes (with /
  * without) filters. The list opens on what's on the shelf; finished bottles
  * and ones tasted elsewhere are a status filter away. The "Add" action is
@@ -9,20 +11,19 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import type { BeverageFamily, Bottle, BottleStatus } from '../lib/types'
-import { BOTTLE_STATUSES, STATUS_LABELS, familyOf, isCoffee } from '../lib/types'
+import {
+  BOTTLE_STATUSES,
+  BOTTLE_TYPES,
+  STATUS_LABELS,
+  canonicalType,
+  familyOf,
+  isCoffee,
+} from '../lib/types'
 import { getApi } from '../lib/api'
 import { capitalize } from '../lib/recommend'
 import { href, navigate } from '../lib/router'
 import { useAuth } from './AuthContext'
-import {
-  Meta,
-  Notice,
-  Panel,
-  RatingBadge,
-  Spinner,
-  buttonClass,
-  inputClass,
-} from './ui'
+import { Notice, Spinner, buttonClass, ghostButtonClass, inputClass } from './ui'
 
 interface Props {
   family: BeverageFamily
@@ -48,7 +49,7 @@ const COPY: Record<
   alcohol: {
     title: 'The cabinet',
     noun: (n) => (n === 1 ? 'bottle' : 'bottles'),
-    add: '+ Add bottle',
+    add: 'Add a bottle',
     loading: 'Loading bottles…',
     spinner: 'Pouring the list…',
     empty: 'No bottles match those filters.',
@@ -59,7 +60,7 @@ const COPY: Record<
   coffee: {
     title: 'The coffee bar',
     noun: (n) => (n === 1 ? 'coffee' : 'coffees'),
-    add: '+ Add coffee',
+    add: 'Add a coffee',
     loading: 'Loading coffees…',
     spinner: 'Grinding the list…',
     empty: 'No coffees match those filters.',
@@ -86,6 +87,7 @@ export default function BottleList({ family, onRequireAuth }: Props) {
   const [region, setRegion] = useState('all')
   const [status, setStatus] = useState<StatusFilter>('cabinet')
   const [notes, setNotes] = useState<NotesFilter>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -150,37 +152,42 @@ export default function BottleList({ family, onRequireAuth }: Props) {
   }
 
   const copy = COPY[family]
+  // Filters narrowed away from the defaults, counted on the phone's button so
+  // a closed panel never hides that the list is filtered.
+  const activeFilters = [type !== 'all', region !== 'all', status !== 'cabinet', notes !== 'all'].filter(Boolean).length
 
-  // "72 bottles on the shelf · 8 finished · 11 tasted elsewhere", or how far
+  // "18 bottles on the shelf, 1 finished, 1 tasted elsewhere.", or how far
   // the other filters narrowed it, or the standing hint.
   const countLine = `${scoped.length} ${copy.noun(scoped.length)} ${
     status === 'all' ? 'logged' : STATUS_LABELS[status]
   }`
   const offShelfSegments = [
-    offShelf.finished > 0 && `· ${offShelf.finished} finished`,
-    offShelf.tasted > 0 && `· ${offShelf.tasted} tasted elsewhere`,
+    offShelf.finished > 0 && `${offShelf.finished} finished`,
+    offShelf.tasted > 0 && `${offShelf.tasted} tasted elsewhere`,
   ].filter((s): s is string => Boolean(s))
   const tail =
     filtered.length !== scoped.length
-      ? [`· showing ${filtered.length}`]
+      ? [`showing ${filtered.length}`]
       : status === 'cabinet' && offShelfSegments.length > 0
         ? offShelfSegments
-        : ['· tap one for notes, radar & recommendations']
+        : []
+  const sections = useMemo(() => groupForList(filtered, coffeeTab), [filtered, coffeeTab])
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
         <div>
-          <h1 className="font-display text-fg text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display text-fg text-[2.75rem] leading-[1.02] sm:text-6xl">
             {copy.title}
           </h1>
           {/* Segments never break inside themselves: a narrow screen moves a
-              whole "· 1 tasted elsewhere" to the next line, never half of it. */}
-          <p className="text-muted mt-1 flex flex-wrap gap-x-1.5 text-sm">
+              whole "1 tasted elsewhere" to the next line, never half of it. */}
+          <p className="text-muted mt-3 flex flex-wrap text-[0.95rem]">
             {bottles
-              ? [countLine, ...tail].map((segment) => (
+              ? [countLine, ...tail].map((segment, i, all) => (
                   <span key={segment} className="whitespace-nowrap">
-                    {segment}
+                    {i === 0 ? capitalize(segment) : segment}
+                    {i < all.length - 1 ? ',\u00a0' : '.'}
                   </span>
                 ))
               : copy.loading}
@@ -191,11 +198,12 @@ export default function BottleList({ family, onRequireAuth }: Props) {
         </button>
       </header>
 
-      {/* Phones: search, then type | region, then status | notes — three
-          rows. From 640px: one row, wrapping while five don't fit. */}
-      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap">
+      {/* Phones: search and a Filter button that opens type | region and
+          status | notes beneath, so the list starts on the first screen.
+          From 640px: all five in one row, wrapping while they don't fit. */}
+      <div className="border-line grid grid-cols-[1fr_auto] gap-3 border-y py-4 sm:flex sm:flex-row sm:flex-wrap">
         <input
-          className={`${inputClass} col-span-2 sm:max-w-xs`}
+          className={`${inputClass} sm:max-w-xs`}
           placeholder={
             coffeeTab
               ? 'Search name, roaster, origin…'
@@ -204,6 +212,24 @@ export default function BottleList({ family, onRequireAuth }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((o) => !o)}
+          aria-expanded={filtersOpen}
+          aria-controls="list-filters"
+          className={`${ghostButtonClass} flex items-center gap-2 px-4 sm:hidden ${
+            filtersOpen || activeFilters > 0 ? 'border-accent/60 text-accent' : ''
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+            <path d="M1.5 3.5h11M3.5 7h7M5.5 10.5h3" strokeLinecap="round" />
+          </svg>
+          {activeFilters > 0 ? `Filter (${activeFilters})` : 'Filter'}
+        </button>
+        <div
+          id="list-filters"
+          className={`${filtersOpen ? 'grid' : 'hidden'} col-span-2 grid-cols-2 gap-3 sm:contents`}
+        >
         <select
           className={`${inputClass} sm:w-40`}
           value={type}
@@ -212,7 +238,7 @@ export default function BottleList({ family, onRequireAuth }: Props) {
         >
           {types.map((t) => (
             <option key={t} value={t}>
-              {t === 'all' ? (coffeeTab ? 'All roasts' : 'All types') : t}
+              {t === 'all' ? (coffeeTab ? 'All roasts' : 'All types') : capitalize(t)}
             </option>
           ))}
         </select>
@@ -251,85 +277,126 @@ export default function BottleList({ family, onRequireAuth }: Props) {
           <option value="with">With notes</option>
           <option value="without">No notes yet</option>
         </select>
+        </div>
       </div>
 
       {error && <Notice>Couldn’t load the list: {error}</Notice>}
       {!bottles && !error && <Spinner label={copy.spinner} />}
 
       {bottles && filtered.length === 0 && (
-        <Panel>
-          <p className="text-muted text-sm">
-            {bottles.length === 0
-              ? coffeeTab
-                ? 'No coffees logged yet — add your first bag.'
-                : 'No bottles logged yet — add your first one.'
-              : scoped.length === 0 && status === 'cabinet'
-                ? copy.shelfEmpty
-                : copy.empty}
-          </p>
-        </Panel>
+        <p className="text-muted py-6 text-[0.95rem] italic">
+          {bottles.length === 0
+            ? coffeeTab
+              ? 'No coffees logged yet. Add your first bag to start the list.'
+              : 'No bottles logged yet. Add your first one to start the list.'
+            : scoped.length === 0 && status === 'cabinet'
+              ? copy.shelfEmpty
+              : copy.empty}
+        </p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((b) => {
-          const rated = b.noteCount > 0
-          return (
-            <button
-              key={b.id}
-              onClick={() => navigate(href.detail(b.id))}
-              className="border-line bg-panel/60 hover:border-accent/60 hover:bg-panel group relative flex flex-col gap-3 rounded-xl border p-4 text-left transition-colors"
-            >
-              {/* Name block left; rating and note count up top on the right,
-                  beside the name. An unrated card's right side has only
-                  "no notes yet" to say, so that floats centred on the card
-                  and the name block leaves it room. Either way the meta line
-                  below gets the card's full width. */}
-              <div className="flex items-start justify-between gap-3">
-                <div className={`min-w-0 ${rated ? '' : 'pr-24'}`}>
-                  <h2 className="font-display text-fg group-hover:text-accent truncate text-base font-semibold transition-colors">
-                    {b.name}
-                  </h2>
-                  <p className="text-muted truncate text-sm">{b.producer}</p>
-                  {b.grape && (
-                    <p className="font-display text-warm mt-1 truncate text-sm font-semibold">
-                      {b.grape}
-                    </p>
-                  )}
-                </div>
-                {rated && (
-                  <div className="flex shrink-0 flex-col items-end">
-                    <RatingBadge value={b.avgRating} />
-                    <span className="text-muted font-mono text-xs">
-                      {b.noteCount} {b.noteCount === 1 ? 'note' : 'notes'}
-                    </span>
-                  </div>
-                )}
-              </div>
-              {/* One line, never two: type (the lead) · region · strength,
-                  plus a warm "finished" / "tasted elsewhere" only when the
-                  list mixes statuses. The % needs no "ABV" here; style,
-                  process and price belong to the detail page. */}
-              <Meta
-                className="mt-auto"
-                items={[
-                  { text: b.type, tone: 'lead' },
-                  status === 'all' &&
-                    b.status !== 'cabinet' && { text: STATUS_LABELS[b.status], tone: 'warm' },
-                  b.region,
-                  isCoffee(b.type) ? b.roast && `${b.roast} roast` : `${b.abv}%`,
-                ]}
-              />
-              {!rated && (
-                <span className="absolute top-1/2 right-4 flex -translate-y-1/2">
-                  <RatingBadge value={null} />
-                </span>
-              )}
-            </button>
-          )
-        })}
+      {/* The list proper: one column on a phone, two from 1024px, each type
+          kept whole in its column like a printed menu. */}
+      <div className="gap-x-16 lg:columns-2">
+        {sections.map((section) => (
+          <section key={section.title} className="mb-10 break-inside-avoid">
+            <h2 className="border-line text-accent font-display mb-1 flex items-baseline justify-between border-b pb-2 text-2xl">
+              {section.title}
+              <span className="text-muted font-body text-xs tabular-nums">
+                {section.bottles.length}
+              </span>
+            </h2>
+            <ul>
+              {section.bottles.map((b) => (
+                <li key={b.id} className="border-line-soft border-b last:border-b-0">
+                  <ListRow bottle={b} showStatus={status === 'all'} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   )
+}
+
+/** One bottle as a line on the list: name, a dotted leader, the rating; the
+ *  particulars beneath in the body face, producer in italic. */
+function ListRow({ bottle: b, showStatus }: { bottle: Bottle; showStatus: boolean }) {
+  const rated = b.noteCount > 0 && b.avgRating != null
+  const particulars = [
+    b.grape,
+    showStatus && b.status !== 'cabinet' ? STATUS_LABELS[b.status] : null,
+    b.region,
+    isCoffee(b.type) ? b.roast && `${b.roast} roast` : `${b.abv}%`,
+  ].filter(Boolean)
+  return (
+    <button
+      onClick={() => navigate(href.detail(b.id))}
+      className="group block w-full py-3.5 text-left"
+    >
+      <span className="flex items-baseline gap-3">
+        <span className="font-display text-fg group-hover:text-accent min-w-0 truncate text-[1.2rem] transition-colors">
+          {b.name}
+        </span>
+        <span className="leader" aria-hidden />
+        {rated ? (
+          <span className="flex shrink-0 items-baseline gap-2">
+            <span className="text-muted text-xs tabular-nums">
+              {b.noteCount} {b.noteCount === 1 ? 'note' : 'notes'}
+            </span>
+            <span className="font-display text-warm text-[1.2rem] tabular-nums">
+              {b.avgRating!.toFixed(1)}
+            </span>
+          </span>
+        ) : (
+          <span className="text-muted shrink-0 text-xs italic">Not yet tasted</span>
+        )}
+      </span>
+      <span className="text-muted mt-0.5 block truncate text-sm">
+        <span className="italic">{b.producer}</span>
+        {particulars.length > 0 && <span>, {particulars.join(', ')}</span>}
+      </span>
+    </button>
+  )
+}
+
+/** Group the filtered list for display: by type in the order the add form
+ *  lists them (unknown types after, alphabetically), or by roast for coffee.
+ *  Within a group the highest rated come first, then alphabetically; bottles
+ *  not yet tasted follow, alphabetically. */
+function groupForList(
+  bottles: Bottle[],
+  coffeeTab: boolean,
+): { title: string; bottles: Bottle[] }[] {
+  const groups = new Map<string, Bottle[]>()
+  for (const b of bottles) {
+    const key = coffeeTab
+      ? b.roast
+        ? `${capitalize(b.roast)} roast`
+        : 'Coffee'
+      : canonicalType(b.type)
+    groups.set(key, [...(groups.get(key) ?? []), b])
+  }
+  const order = (key: string) => {
+    const i = (BOTTLE_TYPES as readonly string[]).indexOf(key)
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b))
+    .map(([key, list]) => ({
+      title: coffeeTab ? key : titleCase(key),
+      bottles: [...list].sort(
+        (x, y) =>
+          (y.noteCount > 0 ? (y.avgRating ?? -1) : -1) -
+            (x.noteCount > 0 ? (x.avgRating ?? -1) : -1) ||
+          x.name.localeCompare(y.name),
+      ),
+    }))
+}
+
+function titleCase(s: string): string {
+  return s.replace(/(^|\s)\S/g, (c) => c.toUpperCase())
 }
 
 function distinct(
