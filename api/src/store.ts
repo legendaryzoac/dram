@@ -68,6 +68,7 @@ export function toBottle(item: BottleItem, notes: NoteItem[]): Bottle {
     price: item.price,
     status: item.status ?? 'cabinet',
     grape: item.grape,
+    vintage: item.vintage,
     style: item.style,
     // Normalized on read too, so items stored before canonicalization
     // ("Light") don't fork the roast filter against new ones ("light").

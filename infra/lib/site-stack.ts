@@ -125,6 +125,14 @@ export class SiteStack extends Stack {
       refreshTokenValidity: Duration.days(60),
     })
 
+    // Who may scan bottle labels (POST /scan). Membership is granted by hand
+    // (see DEPLOYMENT.md), so no account is named in this repo.
+    new cognito.CfnUserPoolGroup(this, 'ScannerGroup', {
+      userPoolId: userPool.userPoolId,
+      groupName: 'scanner',
+      description: 'May scan bottle labels with the camera',
+    })
+
     // ---- data ----
 
     // Single table: bottles (PK=BOTTLE#<id> SK=META) + their notes
@@ -235,21 +243,35 @@ export class SiteStack extends Stack {
       [apigwv2.HttpMethod.GET, '/tastings/{code}'],
       [apigwv2.HttpMethod.POST, '/tastings/{code}/bottles/{id}/notes'],
     ] as const
-    const guestRouteConstructs = guestRoutes.flatMap(([method, route]) =>
+    const throttledRoutes = guestRoutes.flatMap(([method, route]) =>
       httpApi.addRoutes({ path: route, methods: [method], integration }),
+    )
+
+    // Label scanning: signed in here, and the Lambda checks the scanner group.
+    // Throttled too, since each call is a vision request.
+    throttledRoutes.push(
+      ...httpApi.addRoutes({
+        path: '/scan',
+        methods: [apigwv2.HttpMethod.POST],
+        integration,
+        authorizer,
+      }),
     )
     const stage = httpApi.defaultStage?.node.defaultChild as
       | apigwv2.CfnStage
       | undefined
     if (stage) {
-      stage.routeSettings = Object.fromEntries(
-        guestRoutes.map(([method, route]) => [
-          `${method} ${route}`,
-          { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 20 },
-        ]),
-      )
+      stage.routeSettings = {
+        ...Object.fromEntries(
+          guestRoutes.map(([method, route]) => [
+            `${method} ${route}`,
+            { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 20 },
+          ]),
+        ),
+        'POST /scan': { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
+      }
       // Route settings name routes by key; the routes must exist first.
-      for (const r of guestRouteConstructs) stage.node.addDependency(r)
+      for (const r of throttledRoutes) stage.node.addDependency(r)
     }
 
     // Authed writes (JWT authorizer).

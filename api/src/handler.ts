@@ -12,6 +12,7 @@ import {
 import { json, noContent } from './http'
 import { handleCreateNote, handleListNotes, handleUpdateNote } from './notes'
 import { handlePairing } from './pairings'
+import { handleScan } from './scan'
 import { handleRecommendations } from './recommendations'
 import {
   handleCreateTasting,
@@ -20,6 +21,7 @@ import {
   handleGetTasting,
   handleListTastings,
 } from './tastings'
+import { SCANNER_GROUP } from './types'
 
 // The HTTP API's JWT authorizer (Cognito) gates every write route, so a request
 // that reaches this Lambda on a write path is already authenticated. We treat a
@@ -29,6 +31,16 @@ import {
 function callerSub(event: APIGatewayProxyEventV2WithJWTAuthorizer): string | null {
   const sub = event.requestContext.authorizer?.jwt?.claims?.sub
   return typeof sub === 'string' && sub.length > 0 ? sub : null
+}
+
+/** Whether the caller is in a Cognito group. The HTTP API flattens the token's
+ *  `cognito:groups` array into one string: "[scanner friends]". */
+function inGroup(event: APIGatewayProxyEventV2WithJWTAuthorizer, group: string): boolean {
+  const claim = event.requestContext.authorizer?.jwt?.claims?.['cognito:groups']
+  const groups = Array.isArray(claim)
+    ? claim.map(String)
+    : String(claim ?? '').replace(/^\[|\]$/g, '').split(/[\s,]+/)
+  return groups.includes(group)
 }
 
 export async function handler(
@@ -103,6 +115,13 @@ export async function handler(
     if (routeKey === 'POST /pairings') {
       if (!sub) return json(401, { error: 'unauthorized' }, origin)
       return await handlePairing(event, origin)
+    }
+
+    // Label scanning: a vision call, open only to the scanner group.
+    if (routeKey === 'POST /scan') {
+      if (!sub) return json(401, { error: 'unauthorized' }, origin)
+      if (!inGroup(event, SCANNER_GROUP)) return json(403, { error: 'forbidden' }, origin)
+      return await handleScan(event, origin)
     }
 
     // Group tastings, host side.

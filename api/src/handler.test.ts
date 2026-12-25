@@ -660,6 +660,31 @@ describe('handler routing', () => {
     expect(res.body.recommendations.length).toBeGreaterThan(0)
   })
 
+  it('keeps a vintage, clears it on null, and rejects a bad one', async () => {
+    const wine = { name: 'Caymus', producer: 'Caymus', region: 'Napa', type: 'red wine', abv: 14 }
+    const made = parse(
+      await handler(makeEvent('POST /bottles', { authed: true, body: { ...wine, vintage: 2020 } })),
+    )
+    expect(made.body.vintage).toBe(2020)
+    for (const vintage of ['2020', 20, 2020.5]) {
+      const bad = await handler(makeEvent('POST /bottles', { authed: true, body: { ...wine, vintage } }))
+      expect(parse(bad).status).toBe(400)
+    }
+    const put = async (vintage: unknown) =>
+      parse(
+        await handler(
+          makeEvent('PUT /bottles/{id}', {
+            authed: true,
+            pathParameters: { id: made.body.id },
+            body: { vintage },
+          }),
+        ),
+      )
+    expect((await put(2021)).body.vintage).toBe(2021)
+    expect((await put('x')).status).toBe(400)
+    expect((await put(null)).body.vintage).toBeUndefined()
+  })
+
   it('narrates recommendations only on the signed-in route', async () => {
     // Narration needs five same-family candidates beside the target.
     for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) {

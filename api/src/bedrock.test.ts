@@ -10,7 +10,7 @@ vi.mock('@aws-sdk/client-bedrock-runtime', () => ({
   },
 }))
 
-import { narrate } from './bedrock'
+import { narrate, readLabel } from './bedrock'
 
 const input = { targetName: 'Lagavulin 16', candidates: [], highlights: [] }
 
@@ -49,5 +49,18 @@ describe('askHaiku (via narrate)', () => {
     await expect(narrate(input)).rejects.toThrow('refusal')
     reply({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Ardb' }] })
     await expect(narrate(input)).rejects.toThrow('max_tokens')
+  })
+})
+
+describe('readLabel', () => {
+  it('sends the photo with a schema and returns the parsed answer', async () => {
+    reply({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"readable":false}' }] })
+    expect(await readLabel('/9j/AA==')).toEqual({ readable: false })
+    const sent = JSON.parse(send.mock.calls[0][0].input.body)
+    expect(sent.messages[0].content[0]).toEqual({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: '/9j/AA==' },
+    })
+    expect(sent.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } })
   })
 })

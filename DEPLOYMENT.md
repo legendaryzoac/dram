@@ -143,6 +143,9 @@ so there is nothing new to enable in Bedrock.
 `GET /bottles/{id}/recommendations/narrated` is the same: until the deploy the web falls
 back to the public ranking.
 
+`POST /scan` and the wine `vintage` field also need the API first. An older Lambda drops
+`vintage` silently, like any field it doesn't know.
+
 `GET /notes` (every tasting note at once, for the hub) is the same: until the deploy the
 web falls back to one read per bottle, a few at a time.
 
@@ -165,6 +168,23 @@ aws cognito-idp admin-create-user \
 Cognito emails a temporary password (built-in mailer, 50 emails/day cap). On first
 sign-in the app walks them through choosing a real password (12+ characters). To revoke:
 `aws cognito-idp admin-disable-user` with the same `--user-pool-id`/`--username`.
+
+## Who can scan labels
+
+Scanning a bottle with the camera (`POST /scan`) is open only to members of the
+`scanner` Cognito group, which the infra deploy creates empty. Add an account:
+
+```sh
+aws cognito-idp admin-add-user-to-group \
+  --user-pool-id <UserPoolId from stack output> \
+  --username you@example.com \
+  --group-name scanner
+```
+
+Then **sign out and back in** on the site: the group travels in the access token, so a
+session from before the change doesn't carry it. The Scan button appears once it does.
+To revoke, use `admin-remove-user-from-group`; tokens already issued keep working for up
+to an hour. Everyone else can still add bottles by hand.
 
 ## How the web workspace consumes the API URL + Cognito ids
 

@@ -73,6 +73,8 @@ export interface Bottle {
   status: BottleStatus
   /** Prominent grape variety, mainly for wines (optional, additive). */
   grape?: string
+  /** Vintage year, for wines (optional, additive). Absent = NV or unknown. */
+  vintage?: number
   /** Expression/style, mainly for spirits — reposado, VSOP, navy strength… */
   style?: string
   /** Roast level, for coffee — light / medium / dark… */
@@ -224,6 +226,49 @@ export interface PairingNarration {
   degraded: boolean
 }
 
+/** The Cognito group whose members may scan labels. */
+export const SCANNER_GROUP = 'scanner'
+
+/** Every type the web's form offers (web/src/lib/types.ts -> TYPE_GROUPS; a
+ *  test holds the two together). A scan must land on one of these. */
+export const SCAN_TYPES = [
+  'scotch', 'irish', 'bourbon', 'rye', 'tennessee whiskey', 'american whiskey',
+  'japanese whisky', 'canadian whisky', 'world whisky',
+  'tequila', 'mezcal',
+  'rum', 'cachaça',
+  'cognac', 'armagnac', 'calvados', 'pisco', 'brandy',
+  'gin', 'vodka', 'absinthe',
+  'liqueur', 'amaro', 'vermouth',
+  'red wine', 'white wine', 'rosé wine', 'sparkling wine', 'fortified wine', 'dessert wine',
+  'coffee',
+  'other',
+] as const
+
+export const SCAN_FIELDS = [
+  'name', 'producer', 'region', 'type', 'abv',
+  'vintage', 'grape', 'style', 'roast', 'process',
+] as const
+export type ScanFieldName = (typeof SCAN_FIELDS)[number]
+
+/** One field read off a photo: `label` is printed on the bottle, `inferred`
+ *  is the model's own knowledge and worth a check. Values are strings, as the
+ *  form holds them. */
+export interface ScanField {
+  value: string
+  source: 'label' | 'inferred'
+}
+
+/** Response shape for POST /scan (body: `{ image }`, a base64 JPEG). Nothing
+ *  is stored. `readable` is false when no single label could be made out;
+ *  fields the photo doesn't settle are absent. */
+export type ScanResult =
+  | { readable: false }
+  | { readable: true; fields: Partial<Record<ScanFieldName, ScanField>> }
+
+/** Cap on the base64 image, under Lambda's 6 MB request limit. The web sends
+ *  well under 2 MB. */
+export const SCAN_MAX_IMAGE_CHARS = 4_500_000
+
 // ---- internal storage shapes (not part of the wire contract) ----
 
 /** DynamoDB item for a bottle: PK=BOTTLE#<id>, SK=META. */
@@ -241,6 +286,7 @@ export interface BottleItem {
   /** Absent on rows written before the field existed: read as `cabinet`. */
   status?: BottleStatus
   grape?: string // optional grape variety (wines)
+  vintage?: number // optional vintage year (wines)
   style?: string // optional expression/style (spirits)
   roast?: string // optional roast level (coffee)
   process?: string // optional processing method (coffee)

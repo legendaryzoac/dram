@@ -40,6 +40,19 @@ two questions: **what to order** off a menu, and **what to pour** from your cabi
    missed. It runs **only when you submit a pairing** (never on load or while typing),
    needs a signed-in session, and fails soft to layer 1.
 
+## Scanning a label (`#/scan`)
+
+Point the phone at a bottle or a bag of coffee instead of typing. The browser shrinks the
+photo to a JPEG (which also drops its location data), `POST /scan` has Claude Haiku read
+the label, and the add form opens filled in for you to check and save. Nothing is written
+until you do, and the photo is never stored.
+
+- Each field comes back as printed on the **label** or **inferred**; inferred ones are
+  marked in the form. Strength and vintage are only ever taken from the label.
+- If the bottle is already logged, scan shows it instead, with log a note, mark finished,
+  and add anyway. The match (`web/src/lib/scan.ts`) is plain code, not the model.
+- Open only to the `scanner` Cognito group (see `DEPLOYMENT.md`), checked by the API.
+
 ## Group tasting (`#/tasting`, unlinked)
 
 Hand out write access for an evening without handing out accounts. Signed in, open
