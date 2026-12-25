@@ -17,13 +17,15 @@ import {
   type ReactNode,
 } from 'react'
 import type { CognitoUserSession } from 'amazon-cognito-identity-js'
-import { restoreSession, signOut as cognitoSignOut } from '../lib/auth'
+import { canScan, restoreSession, signOut as cognitoSignOut } from '../lib/auth'
 import { USE_MOCK } from '../lib/api'
 
 interface AuthValue {
   /** Non-null when signed in (real or demo). Sent as Bearer on writes. */
   token: string | null
   email: string | null
+  /** In the scanner group: may photograph a label to add a bottle. */
+  canScan: boolean
   mode: 'signed-out' | 'real' | 'demo'
   loading: boolean
   signInWithSession(session: CognitoUserSession): void
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         token: session.getAccessToken().getJwtToken(),
         email: (session.getIdToken().payload.email as string) ?? null,
+        canScan: canScan(session),
         mode: 'real',
         loading,
         signInWithSession,
@@ -79,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         token: DEMO_TOKEN,
         email: 'demo',
+        canScan: true,
         mode: 'demo',
         loading,
         signInWithSession,
@@ -89,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       token: null,
       email: null,
+      canScan: false,
       mode: 'signed-out',
       loading,
       signInWithSession,

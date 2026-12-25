@@ -1,0 +1,27 @@
+{
+  "anthropic_version": "bedrock-2023-05-31",
+  "max_tokens": 1000,
+  "output_config": {
+    "format": {
+      "type": "json_schema",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "content": "Set ok to true."
+    }
+  ]
+}

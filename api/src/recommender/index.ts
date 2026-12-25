@@ -327,8 +327,9 @@ export async function recommend(
         // succeeded. degraded reflects a *fallback below the intended layer*.
         degraded: !usingText,
       }
-    } catch {
+    } catch (err) {
       // Bedrock unavailable for narration: degrade to the base ranking layer.
+      console.warn('recommendation narration unavailable:', err)
       return {
         basis: baseBasis,
         recommendations: base.slice(0, MAX_RECS),
@@ -339,8 +340,8 @@ export async function recommend(
     }
   }
 
-  // No narration requested: return the best non-Bedrock-narration layer.
-  // degraded is true only if we wanted text but had to use structured.
+  // No narration requested (signed out) or too few candidates for it: the
+  // best non-narrated layer, which is not a degradation.
   return {
     basis: baseBasis,
     recommendations: base.slice(0, MAX_RECS),

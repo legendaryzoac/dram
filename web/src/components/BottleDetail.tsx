@@ -48,14 +48,16 @@ const METHOD_PRESETS = [
 
 interface Props {
   id: string
+  /** Open with the note form showing (signed in only). */
+  logNote?: boolean
   onRequireAuth: () => void
 }
 
-export default function BottleDetail({ id, onRequireAuth }: Props) {
+export default function BottleDetail({ id, logNote, onRequireAuth }: Props) {
   const { token } = useAuth()
   const [data, setData] = useState<BottleDetailData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [logging, setLogging] = useState(false)
+  const [logging, setLogging] = useState(Boolean(logNote && token))
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   // Bumped after a note saves to force the bottle + recommendations to refetch.
   const [reloadKey, setReloadKey] = useState(0)
@@ -344,16 +346,17 @@ function particulars(
   bottle: BottleDetailData['bottle'],
   coffee: boolean,
 ): [string, string][] {
-  const rows: [string, string | null | undefined | false][] = [
+  const rows: [string, string | number | null | undefined | false][] = [
     ['Type', capitalizeFirst(bottle.type)],
     ['Style', !coffee && bottle.style],
     [coffee ? 'Origin' : 'Region', bottle.region],
+    ['Vintage', !coffee && bottle.vintage],
     ['Strength', !coffee && `${bottle.abv}% ABV`],
     ['Roast', coffee && bottle.roast && capitalizeFirst(bottle.roast)],
     ['Process', coffee && bottle.process],
     ['Price', bottle.price != null && `$${bottle.price}`],
   ]
-  return rows.filter((r): r is [string, string] => Boolean(r[1]))
+  return rows.flatMap(([label, value]) => (value ? [[label, String(value)]] : []))
 }
 
 function capitalizeFirst(s: string): string {

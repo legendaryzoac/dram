@@ -37,6 +37,10 @@ const status = (v: unknown): BottleStatus | undefined =>
     ? (v as BottleStatus)
     : undefined
 
+/** A vintage year: a whole number a bottle could plausibly carry. */
+const vintageYear = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1700 && v <= 2100 ? v : undefined
+
 function parseBody(event: APIGatewayProxyEventV2): unknown {
   const raw = event.isBase64Encoded
     ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
@@ -117,6 +121,10 @@ export async function handleCreateBottle(
   // Optional per-type fields, additive. Undefined when absent/blank/null so
   // DDB stores nothing. Roast is canonicalized ("Light" -> "light").
   const grape = r.grape === undefined ? undefined : str(r.grape, 120)
+  const vintage = vintageYear(r.vintage)
+  if (r.vintage !== undefined && r.vintage !== null && vintage === undefined) {
+    return json(400, { error: 'vintage must be a year or null' }, origin)
+  }
   const style = r.style === undefined ? undefined : str(r.style, 120)
   const rawRoast = r.roast === undefined ? undefined : str(r.roast, 120)
   const roast = rawRoast === undefined ? undefined : normalizeRoast(rawRoast)
@@ -136,6 +144,7 @@ export async function handleCreateBottle(
     price,
     status: bottleStatus,
     grape,
+    vintage,
     style,
     roast,
     process,
@@ -209,6 +218,13 @@ export async function handleUpdateBottle(
   // trimmed value is set.
   if (r.grape !== undefined) {
     next.grape = r.grape === null ? undefined : str(r.grape, 120)
+  }
+  if (r.vintage !== undefined) {
+    const v = r.vintage === null ? undefined : vintageYear(r.vintage)
+    if (r.vintage !== null && v === undefined) {
+      return json(400, { error: 'vintage must be a year or null' }, origin)
+    }
+    next.vintage = v
   }
   if (r.style !== undefined) {
     next.style = r.style === null ? undefined : str(r.style, 120)

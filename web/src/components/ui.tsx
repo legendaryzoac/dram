@@ -44,7 +44,7 @@ export function Particular({
   children,
 }: {
   label: string
-  hint?: string
+  hint?: ReactNode
   children: ReactNode
 }) {
   return (

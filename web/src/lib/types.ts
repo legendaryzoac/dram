@@ -147,6 +147,8 @@ export interface Bottle {
   status: BottleStatus
   /** Prominent grape variety — shown as a label for wines (optional). */
   grape?: string
+  /** Vintage year — shown for wines (optional). Absent = NV or unknown. */
+  vintage?: number
   /** Expression/style — shown for spirits (optional): reposado, VSOP… */
   style?: string
   /** Roast level — shown for coffee (optional): light / medium / dark… */
@@ -304,6 +306,31 @@ export interface PairingNarration {
   degraded: boolean
 }
 
+/** The add form's fields, as POST /scan names them. Mirrors api/src/types.ts. */
+export type ScanFieldName =
+  | 'name'
+  | 'producer'
+  | 'region'
+  | 'type'
+  | 'abv'
+  | 'vintage'
+  | 'grape'
+  | 'style'
+  | 'roast'
+  | 'process'
+
+/** One field read off a photo: `label` is printed on the bottle, `inferred`
+ *  is the model's own knowledge and worth a check. */
+export interface ScanField {
+  value: string
+  source: 'label' | 'inferred'
+}
+
+export type ScanFields = Partial<Record<ScanFieldName, ScanField>>
+
+/** Response shape for POST /scan. Fields the photo doesn't settle are absent. */
+export type ScanResult = { readable: false } | { readable: true; fields: ScanFields }
+
 /** Response shape for GET /notes: every note in the corpus, newest first, as
  *  `TastingNote[]` — the hub's one read for the whole tasting history. */
 
@@ -313,8 +340,8 @@ export interface BottleDetail {
   notes: TastingNote[]
 }
 
-/** Request body for POST /bottles. Nullable per-type fields (`grape`, `style`,
- *  `roast`, `process`) accept null to clear the value on edit. */
+/** Request body for POST /bottles. Nullable per-type fields (`grape`, `vintage`,
+ *  `style`, `roast`, `process`) accept null to clear the value on edit. */
 export interface NewBottleInput {
   name: string
   producer: string
@@ -326,6 +353,8 @@ export interface NewBottleInput {
   status?: BottleStatus
   /** Grape variety, for wines (optional). */
   grape?: string | null
+  /** Vintage year, for wines (optional). */
+  vintage?: number | null
   /** Expression/style, for spirits (optional). */
   style?: string | null
   /** Roast level, for coffee (optional). */

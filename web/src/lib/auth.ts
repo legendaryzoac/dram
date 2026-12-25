@@ -77,6 +77,13 @@ export function restoreSession(): Promise<CognitoUserSession | null> {
   })
 }
 
+/** Whether this account may scan labels. Only decides whether to show the
+ *  button: the API checks the same group on every call. */
+export function canScan(session: CognitoUserSession): boolean {
+  const groups: unknown = session.getAccessToken().payload['cognito:groups']
+  return Array.isArray(groups) && groups.includes('scanner')
+}
+
 export function signOut(): void {
   if (!AUTH_CONFIGURED) return
   pool().getCurrentUser()?.signOut()

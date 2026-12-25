@@ -4,7 +4,7 @@
  *
  *   - the recommender layer as the column's hint, in plain language
  *     ("matched on tasting notes"), with a one-line blurb under the title,
- *   - the `narration` prose, when the narrated layer produced it, leading
+ *   - the `narration` prose (signed in only), when that layer produced it, leading
  *     the column as a quoted note (bottle names in it link to their pages),
  *   - the ranked same-family recommendations as Rows (match % + `reason`),
  *   - an "Across the aisle" section bridging coffee ↔ the cabinet whenever
@@ -20,6 +20,7 @@ import type {
 import { isCoffee } from '../lib/types'
 import { getApi } from '../lib/api'
 import { href, navigate } from '../lib/router'
+import { useAuth } from './AuthContext'
 import Narration, { NarrationQuote } from './Narration'
 import { Notice, Row, SectionTitle, Spinner } from './ui'
 
@@ -48,15 +49,18 @@ export default function RecommendationsPanel({
   /** The target's beverage type — drives coffee-vs-cabinet copy. */
   bottleType: string
 }) {
+  const { token, loading } = useAuth()
   const [result, setResult] = useState<RecommendationResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // No reset-in-effect: the panel is remounted (keyed) whenever the target
   // bottle or its notes change, so mount state is already blank.
   useEffect(() => {
+    // Wait for the session, so a signed-in visit makes one request, not two.
+    if (loading) return
     let live = true
     getApi()
-      .getRecommendations(bottleId)
+      .getRecommendations(bottleId, token)
       .then((r) => {
         if (live) {
           setResult(r)
@@ -67,7 +71,7 @@ export default function RecommendationsPanel({
     return () => {
       live = false
     }
-  }, [bottleId])
+  }, [bottleId, token, loading])
 
   const coffee = isCoffee(bottleType)
   // Tolerate a not-yet-redeployed API that predates the crossFamily field.

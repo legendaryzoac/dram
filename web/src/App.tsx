@@ -4,6 +4,7 @@ import SiteFooter from './components/SiteFooter'
 import BottleList from './components/BottleList'
 import BottleDetail from './components/BottleDetail'
 import BottleForm from './components/BottleForm'
+import ScanPage from './components/ScanPage'
 import AccountPage from './components/AccountPage'
 import PairingPage from './components/PairingPage'
 import TastingPage from './components/TastingPage'
@@ -23,11 +24,14 @@ function Routed({ onRequireAuth }: { onRequireAuth: () => void }) {
         <BottleDetail
           key={route.id}
           id={route.id}
+          logNote={route.logNote}
           onRequireAuth={onRequireAuth}
         />
       )
     case 'add':
       return <BottleForm key={`add-${route.family}`} initialFamily={route.family} />
+    case 'scan':
+      return <ScanPage onRequireAuth={onRequireAuth} />
     case 'edit':
       return <BottleForm key={`edit-${route.id}`} editId={route.id} />
     case 'pair':

@@ -40,7 +40,7 @@ normal and expected:
       first-party models are **enabled by default** in all commercial regions (given the
       AWS Marketplace permissions), so this typically shows as already granted with
       nothing to do. It embeds notes for layer 2 (the structured-cosine text layer).
-- [ ] **Anthropic → Claude Haiku 4.5** — narration layer (layer 3). Invoked via the US
+- [ ] **Anthropic → Claude Haiku 4.5** — narration (layer 3) and label scanning. Invoked via the US
       cross-region **inference profile** `us.anthropic.claude-haiku-4-5-20251001-v1:0`.
       Anthropic gates first-time access: before you can invoke, you must **accept
       Anthropic's EULA and submit a use-case form** (company/website — a GitHub or
@@ -52,18 +52,32 @@ normal and expected:
       period.
 - [ ] The cross-region inference profile does **not** need access re-granted per routed
       region: the one account-level Anthropic agreement covers invocation through the
-      profile in us-east-1 / us-east-2 / us-west-2. The Lambda's IAM already allows
-      `InvokeModel` on the profile and its underlying foundation models in those regions.
-      (Verified 2026-07-05: Titan embed and the Haiku US inference profile both invoke
-      successfully from this account — layer 3 is live. No redeploy needed; the Lambda
-      picks up access on the next call.)
+      profile. The Lambda's IAM allows `InvokeModel` on the profile, and on its
+      foundation model in whichever region the profile routes to.
+- [ ] **Before the first deploy, and before changing the Haiku version, check your
+      account can call it.** Narration fails soft, so a missing grant shows up only as
+      it quietly disappearing. From the repo root;
+      `haiku-reply.json` should contain `{"ok":true}`, the JSON output scanning relies on:
+      ```sh
+      aws bedrock-runtime invoke-model --region us-east-1 \
+        --model-id us.anthropic.claude-haiku-4-5-20251001-v1:0 \
+        --body fileb://scripts/haiku-check.json \
+        haiku-reply.json
+      ```
+
+**Moving to Haiku 5.5.** AWS sets access per model, and as of December 2026 this account
+gets `anthropic.claude-haiku-5-5 is not available for this account`. Look under **Model
+access** in the Bedrock console, or ask AWS Support to enable it. Once the command above
+succeeds with `--model-id us.anthropic.claude-haiku-5-5`, change `HAIKU_MODEL` in
+`infra/lib/site-stack.ts` and deploy; the API adapts its requests to the version.
 
 **How degradation behaves after this:**
 - Notes written *before* Titan was enabled have no embedding and are excluded from the
   text layer until re-embedded (write a fresh note, or re-save). New notes embed
   synchronously on write.
-- `GET /bottles/{id}/recommendations` returns `basis:"narrated"` once Haiku is
-  reachable, `basis:"text"` if only Titan is on, `basis:"structured"` at the floor.
+- `GET /bottles/{id}/recommendations/narrated` (signed in) returns `basis:"narrated"`
+  once Haiku is reachable. The public `GET /bottles/{id}/recommendations` never calls
+  Haiku: `basis:"text"` if Titan is on, `basis:"structured"` at the floor.
   `degraded:true` means it fell back below the layer it tried to use because Bedrock
   was unavailable.
 
@@ -132,6 +146,12 @@ page shows "the narrated take isn't available right now", and the structured pic
 stand. Pairing narration reuses the Haiku inference profile already granted in step 2,
 so there is nothing new to enable in Bedrock.
 
+`GET /bottles/{id}/recommendations/narrated` is the same: until the deploy the web falls
+back to the public ranking.
+
+`POST /scan` and the wine `vintage` field also need the API first. An older Lambda drops
+`vintage` silently, like any field it doesn't know.
+
 `GET /notes` (every tasting note at once, for the hub) is the same: until the deploy the
 web falls back to one read per bottle, a few at a time.
 
@@ -154,6 +174,23 @@ aws cognito-idp admin-create-user \
 Cognito emails a temporary password (built-in mailer, 50 emails/day cap). On first
 sign-in the app walks them through choosing a real password (12+ characters). To revoke:
 `aws cognito-idp admin-disable-user` with the same `--user-pool-id`/`--username`.
+
+## Who can scan labels
+
+Scanning a bottle with the camera (`POST /scan`) is open only to members of the
+`scanner` Cognito group, which the infra deploy creates empty. Add an account:
+
+```sh
+aws cognito-idp admin-add-user-to-group \
+  --user-pool-id <UserPoolId from stack output> \
+  --username you@example.com \
+  --group-name scanner
+```
+
+Then **sign out and back in** on the site: the group travels in the access token, so a
+session from before the change doesn't carry it. The Scan button appears once it does.
+To revoke, use `admin-remove-user-from-group`; tokens already issued keep working for up
+to an hour. Everyone else can still add bottles by hand.
 
 ## How the web workspace consumes the API URL + Cognito ids
 

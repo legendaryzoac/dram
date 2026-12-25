@@ -25,6 +25,7 @@ import type {
   PairingNarration,
   PairingRequest,
   RecommendationResult,
+  ScanResult,
   Tasting,
   TastingInvite,
   TastingNote,
@@ -55,16 +56,28 @@ export interface DramApi {
     input: NewNoteInput,
     token: string,
   ): Promise<TastingNote>
-  getRecommendations(bottleId: string): Promise<RecommendationResult>
   /**
-   * The narrated take on a pairing (layer 2) — the only call in the app that
-   * reaches Haiku, and only ever made when the drinker submits a pairing.
+   * "Bottles like this". Signed in (a token), the ranking comes with Haiku's
+   * narration; signed out it is the ranking alone.
+   */
+  getRecommendations(
+    bottleId: string,
+    token: string | null,
+  ): Promise<RecommendationResult>
+  /**
+   * The narrated take on a pairing (layer 2), only ever requested when the
+   * drinker submits a pairing.
    * Auth-gated: it is a model call with free-text input.
    */
   pairingNarration(
     input: PairingRequest,
     token: string,
   ): Promise<PairingNarration>
+  /**
+   * Read a photographed label (a base64 JPEG) into the add form's fields.
+   * Only the scanner group may call it (403 otherwise); it stores nothing.
+   */
+  scanLabel(image: string, token: string): Promise<ScanResult>
   health(): Promise<{ ok: true }>
 
   // ---- group tastings ----
@@ -186,7 +199,19 @@ export function makeRealApi(baseUrl = API_BASE_URL): DramApi {
       })
       return parse<TastingNote>(res)
     },
-    async getRecommendations(bottleId) {
+    async getRecommendations(bottleId, token) {
+      if (token) {
+        try {
+          return await parse<RecommendationResult>(
+            await fetch(url(`/bottles/${bottleId}/recommendations/narrated`), {
+              headers: authHeaders(token, false),
+            }),
+          )
+        } catch {
+          // An API without the route yet, or an expired session: the public
+          // ranking below still stands.
+        }
+      }
       return parse<RecommendationResult>(
         await fetch(url(`/bottles/${bottleId}/recommendations`)),
       )
@@ -198,6 +223,14 @@ export function makeRealApi(baseUrl = API_BASE_URL): DramApi {
         body: JSON.stringify(input),
       })
       return parse<PairingNarration>(res)
+    },
+    async scanLabel(image, token) {
+      const res = await fetch(url('/scan'), {
+        method: 'POST',
+        headers: authHeaders(token, true),
+        body: JSON.stringify({ image }),
+      })
+      return parse<ScanResult>(res)
     },
     async health() {
       return parse<{ ok: true }>(await fetch(url('/health')))
