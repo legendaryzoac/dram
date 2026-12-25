@@ -10,3 +10,4 @@ cdk.out/
 
 # Local test scratch
 coverage/
+haiku-reply.json

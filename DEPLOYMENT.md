@@ -56,13 +56,13 @@ normal and expected:
       foundation model in whichever region the profile routes to.
 - [ ] **Before the first deploy, and before changing the Haiku version, check your
       account can call it.** Narration fails soft, so a missing grant shows up only as
-      it quietly disappearing. This also exercises the JSON output scanning relies on:
+      it quietly disappearing. From the repo root;
+      `haiku-reply.json` should contain `{"ok":true}`, the JSON output scanning relies on:
       ```sh
       aws bedrock-runtime invoke-model --region us-east-1 \
         --model-id us.anthropic.claude-haiku-4-5-20251001-v1:0 \
-        --cli-binary-format raw-in-base64-out \
-        --body '{"anthropic_version":"bedrock-2023-05-31","max_tokens":1000,"output_config":{"format":{"type":"json_schema","schema":{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"],"additionalProperties":false}}},"messages":[{"role":"user","content":"Set ok to true."}]}' \
-        /dev/stdout
+        --body fileb://scripts/haiku-check.json \
+        haiku-reply.json
       ```
 
 **Moving to Haiku 5.5.** AWS sets access per model, and as of December 2026 this account
