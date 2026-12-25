@@ -8,6 +8,9 @@
  * also offers a delete behind a confirm that names the bottle and how many
  * notes go with it; the API removes those too, and the form returns to the
  * list.
+ *
+ * From a scan (`#/scan`) it opens filled in with what the label said, beside
+ * the photo. Fields the model inferred say "check this" until they're edited.
  */
 import { useEffect, useState } from 'react'
 import type {
@@ -15,6 +18,8 @@ import type {
   Bottle,
   BottleStatus,
   NewBottleInput,
+  ScanFieldName,
+  ScanFields,
 } from '../lib/types'
 import {
   BOTTLE_TYPES,
@@ -28,7 +33,9 @@ import {
 } from '../lib/types'
 import { getApi } from '../lib/api'
 import { href, navigate } from '../lib/router'
+import { setPendingPhoto } from '../lib/photo'
 import { useAuth } from './AuthContext'
+import ScanButton from './ScanButton'
 import { capitalize } from '../lib/recommend'
 import {
   Notice,
@@ -48,7 +55,22 @@ interface Props {
   editId?: string
   /** Which tab launched the add form; picks the default type. */
   initialFamily?: BeverageFamily
+  /** What a photographed label said, when the form opens from a scan. */
+  scan?: { fields: ScanFields; image: string; onRetake: (photo: Blob) => void }
 }
+
+/** The fields to mark for checking: what the model inferred, and the type
+ *  whenever the label didn't settle it, since the form must hold something. */
+function toCheck(fields: ScanFields | undefined): ReadonlySet<ScanFieldName> {
+  if (!fields) return new Set()
+  const names = (Object.keys(fields) as ScanFieldName[]).filter(
+    (k) => fields[k]?.source === 'inferred',
+  )
+  return new Set(fields.type ? names : [...names, 'type'])
+}
+
+/** Marks a field the label didn't settle, beside its own label. */
+const CHECK = <span className="text-warm text-xs italic"> check this</span>
 
 /** The status pill. Short labels so all three fit one pill on a phone; the
  *  line under it says what the chosen one means. */
@@ -75,21 +97,25 @@ function statusHelp(status: BottleStatus, coffee: boolean): string {
   }
 }
 
-export default function BottleForm({ editId, initialFamily }: Props) {
-  const { token } = useAuth()
+export default function BottleForm({ editId, initialFamily, scan }: Props) {
+  const { token, canScan } = useAuth()
   const editing = Boolean(editId)
 
-  const [name, setName] = useState('')
-  const [producer, setProducer] = useState('')
-  const [region, setRegion] = useState('')
+  const read = scan?.fields
+  const [name, setName] = useState(read?.name?.value ?? '')
+  const [producer, setProducer] = useState(read?.producer?.value ?? '')
+  const [region, setRegion] = useState(read?.region?.value ?? '')
   const [type, setType] = useState<string>(
-    initialFamily === 'coffee' ? 'coffee' : 'scotch',
+    read?.type?.value ?? (read ? 'other' : initialFamily === 'coffee' ? 'coffee' : 'scotch'),
   )
-  const [grape, setGrape] = useState('')
-  const [style, setStyle] = useState('')
-  const [roast, setRoast] = useState('')
-  const [process, setProcess] = useState('')
-  const [abv, setAbv] = useState('43')
+  const [grape, setGrape] = useState(read?.grape?.value ?? '')
+  const [vintage, setVintage] = useState(read?.vintage?.value ?? '')
+  const [style, setStyle] = useState(read?.style?.value ?? '')
+  const [roast, setRoast] = useState(read?.roast?.value ?? '')
+  const [process, setProcess] = useState(read?.process?.value ?? '')
+  // A scan that found no strength leaves it blank rather than plausible.
+  const [abv, setAbv] = useState(read ? (read.abv?.value ?? '') : '43')
+  const [check, setCheck] = useState(() => toCheck(read))
   const [price, setPrice] = useState('')
   const [status, setStatus] = useState<BottleStatus>('cabinet')
   const [loading, setLoading] = useState(editing)
@@ -107,6 +133,7 @@ export default function BottleForm({ editId, initialFamily }: Props) {
     setRegion(b.region)
     setType(b.type)
     setGrape(b.grape ?? '')
+    setVintage(b.vintage === undefined ? '' : String(b.vintage))
     setStyle(b.style ?? '')
     setRoast(b.roast === undefined ? '' : normalizeRoast(b.roast))
     setProcess(b.process ?? '')
@@ -140,6 +167,14 @@ export default function BottleForm({ editId, initialFamily }: Props) {
 
   const coffee = isCoffee(type)
 
+  /** Wrap a setter so touching a field clears its "check this". */
+  const edit = (field: ScanFieldName, set: (v: string) => void) => (v: string) => {
+    set(v)
+    if (check.has(field)) setCheck(new Set([...check].filter((f) => f !== field)))
+  }
+  const hint = (field: ScanFieldName, otherwise?: string) =>
+    check.has(field) ? <span className="text-warm">check this</span> : otherwise
+
   /** Per-type fields: send the trimmed value when this type uses the field,
    *  null otherwise so an edit that switches type clears stale values. */
   const perType = (applies: boolean, value: string): string | null =>
@@ -160,6 +195,7 @@ export default function BottleForm({ editId, initialFamily }: Props) {
       price: price.trim() === '' ? null : Number(price),
       status,
       grape: perType(isWine(type), grape),
+      vintage: isWine(type) && vintage.trim() !== '' ? Number(vintage) : null,
       style: perType(isSpirit(type), style),
       roast: perType(coffee, roast),
       process: perType(coffee, process),
@@ -213,6 +249,41 @@ export default function BottleForm({ editId, initialFamily }: Props) {
             : 'Add a bottle'}
       </h1>
 
+      {scan ? (
+        <div className="mb-10 flex items-start gap-5">
+          <img
+            src={`data:image/jpeg;base64,${scan.image}`}
+            alt="Your photo"
+            className="border-line h-40 w-28 shrink-0 rounded-lg border object-cover"
+          />
+          <div className="flex flex-col items-start gap-4">
+            <p className="text-muted text-sm">
+              Filled in from your photo. Nothing is saved yet.
+              {check.size > 0 &&
+                ' Anything marked “check this” wasn’t readable on the label.'}
+              {!coffee && abv === '' && ' The strength wasn’t either, so add it below.'}
+            </p>
+            <ScanButton onPhoto={scan.onRetake} className={`${ghostButtonClass} px-4 py-2 text-xs`}>
+              Scan again
+            </ScanButton>
+          </div>
+        </div>
+      ) : (
+        !editing &&
+        canScan && (
+          <div className="mb-10">
+            <ScanButton
+              onPhoto={(photo) => {
+                setPendingPhoto(photo)
+                navigate(href.scan())
+              }}
+            >
+              Scan the label instead
+            </ScanButton>
+          </div>
+        )
+      )}
+
       {/* Laid out like the page it fills in: status, then the name on one
           large line with the producer in italic beneath, then the
           particulars as a ruled table. */}
@@ -231,21 +302,24 @@ export default function BottleForm({ editId, initialFamily }: Props) {
 
         <div className="flex flex-col gap-5">
           <label className="flex flex-col gap-2">
-            <span className={labelClass}>Name</span>
+            <span className={labelClass}>Name{check.has('name') && CHECK}</span>
             <input
               className={displayInputClass}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => edit('name', setName)(e.target.value)}
               placeholder={coffee ? 'Ethiopia Yirgacheffe' : 'Lagavulin 16'}
               required
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className={labelClass}>{coffee ? 'Roaster' : 'Producer'}</span>
+            <span className={labelClass}>
+              {coffee ? 'Roaster' : 'Producer'}
+              {check.has('producer') && CHECK}
+            </span>
             <input
               className="border-line placeholder-muted/50 focus:border-accent text-fg w-full border-0 border-b bg-transparent px-0 py-2 text-lg italic outline-none transition-colors focus-visible:outline-none"
               value={producer}
-              onChange={(e) => setProducer(e.target.value)}
+              onChange={(e) => edit('producer', setProducer)(e.target.value)}
               placeholder={coffee ? 'Counter Culture Coffee' : 'Lagavulin'}
               required
             />
@@ -253,7 +327,7 @@ export default function BottleForm({ editId, initialFamily }: Props) {
         </div>
 
         <div className="border-line border-t">
-          <Particular label="Type">
+          <Particular label="Type" hint={hint('type')}>
             <select
               className={`${bareFieldClass} w-full`}
               value={type}
@@ -268,7 +342,7 @@ export default function BottleForm({ editId, initialFamily }: Props) {
                 ) {
                   setAbv('43')
                 }
-                setType(next)
+                edit('type', setType)(next)
               }}
             >
               {TYPE_GROUPS.map((g) => (
@@ -290,24 +364,38 @@ export default function BottleForm({ editId, initialFamily }: Props) {
             </select>
           </Particular>
           {isWine(type) && (
-            <Particular label="Grape">
+            <Particular label="Grape" hint={hint('grape')}>
               <input
                 className={`${bareFieldClass} w-full`}
                 value={grape}
-                onChange={(e) => setGrape(e.target.value)}
+                onChange={(e) => edit('grape', setGrape)(e.target.value)}
                 placeholder="Cabernet Sauvignon"
+              />
+            </Particular>
+          )}
+          {isWine(type) && (
+            <Particular label="Vintage" hint="optional">
+              <input
+                className={`${bareFieldClass} w-full tabular-nums`}
+                type="number"
+                min={1700}
+                max={2100}
+                step="1"
+                value={vintage}
+                onChange={(e) => setVintage(e.target.value)}
+                placeholder="2020"
               />
             </Particular>
           )}
           {isSpirit(type) && (
             <Particular
               label={type === 'other' ? 'What is it?' : 'Style'}
-              hint={type === 'other' ? undefined : 'optional'}
+              hint={hint('style', type === 'other' ? undefined : 'optional')}
             >
               <input
                 className={`${bareFieldClass} w-full`}
                 value={style}
-                onChange={(e) => setStyle(e.target.value)}
+                onChange={(e) => edit('style', setStyle)(e.target.value)}
                 placeholder={
                   type === 'other'
                     ? 'Sake, cider, baijiu, aquavit…'
@@ -316,22 +404,22 @@ export default function BottleForm({ editId, initialFamily }: Props) {
               />
             </Particular>
           )}
-          <Particular label={coffee ? 'Origin' : 'Region'}>
+          <Particular label={coffee ? 'Origin' : 'Region'} hint={hint('region')}>
             <input
               className={`${bareFieldClass} w-full`}
               value={region}
-              onChange={(e) => setRegion(e.target.value)}
+              onChange={(e) => edit('region', setRegion)(e.target.value)}
               placeholder={coffee ? 'Yirgacheffe, Ethiopia' : 'Islay'}
               required
             />
           </Particular>
           {coffee && (
             <>
-              <Particular label="Roast" hint="optional">
+              <Particular label="Roast" hint={hint('roast', 'optional')}>
                 <select
                   className={`${bareFieldClass} w-full`}
                   value={roast}
-                  onChange={(e) => setRoast(e.target.value)}
+                  onChange={(e) => edit('roast', setRoast)(e.target.value)}
                 >
                   <option value="">Not set</option>
                   {ROAST_LEVELS.map((r) => (
@@ -346,11 +434,11 @@ export default function BottleForm({ editId, initialFamily }: Props) {
                   )}
                 </select>
               </Particular>
-              <Particular label="Process" hint="optional">
+              <Particular label="Process" hint={hint('process', 'optional')}>
                 <input
                   className={`${bareFieldClass} w-full`}
                   value={process}
-                  onChange={(e) => setProcess(e.target.value)}
+                  onChange={(e) => edit('process', setProcess)(e.target.value)}
                   placeholder="Washed, natural, honey…"
                 />
               </Particular>

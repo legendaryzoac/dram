@@ -25,6 +25,7 @@ import type {
   PairingNarration,
   PairingRequest,
   RecommendationResult,
+  ScanResult,
   Tasting,
   TastingInvite,
   TastingNote,
@@ -72,6 +73,11 @@ export interface DramApi {
     input: PairingRequest,
     token: string,
   ): Promise<PairingNarration>
+  /**
+   * Read a photographed label (a base64 JPEG) into the add form's fields.
+   * Only the scanner group may call it (403 otherwise); it stores nothing.
+   */
+  scanLabel(image: string, token: string): Promise<ScanResult>
   health(): Promise<{ ok: true }>
 
   // ---- group tastings ----
@@ -217,6 +223,14 @@ export function makeRealApi(baseUrl = API_BASE_URL): DramApi {
         body: JSON.stringify(input),
       })
       return parse<PairingNarration>(res)
+    },
+    async scanLabel(image, token) {
+      const res = await fetch(url('/scan'), {
+        method: 'POST',
+        headers: authHeaders(token, true),
+        body: JSON.stringify({ image }),
+      })
+      return parse<ScanResult>(res)
     },
     async health() {
       return parse<{ ok: true }>(await fetch(url('/health')))

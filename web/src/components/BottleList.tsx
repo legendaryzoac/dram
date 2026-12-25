@@ -22,7 +22,9 @@ import {
 import { getApi } from '../lib/api'
 import { capitalize } from '../lib/recommend'
 import { href, navigate } from '../lib/router'
+import { setPendingPhoto } from '../lib/photo'
 import { useAuth } from './AuthContext'
+import ScanButton from './ScanButton'
 import { Notice, Spinner, buttonClass, ghostButtonClass, inputClass } from './ui'
 
 interface Props {
@@ -79,7 +81,7 @@ type NotesFilter = 'all' | 'with' | 'without'
 type StatusFilter = BottleStatus | 'all'
 
 export default function BottleList({ family, onRequireAuth }: Props) {
-  const { token } = useAuth()
+  const { token, canScan } = useAuth()
   const [all, setAll] = useState<Bottle[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -88,6 +90,12 @@ export default function BottleList({ family, onRequireAuth }: Props) {
   const [status, setStatus] = useState<StatusFilter>('cabinet')
   const [notes, setNotes] = useState<NotesFilter>('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
+
+  /** The photo is taken here; the scan screen reads it. */
+  function scan(photo: Blob) {
+    setPendingPhoto(photo)
+    navigate(href.scan())
+  }
 
   useEffect(() => {
     let live = true
@@ -193,9 +201,12 @@ export default function BottleList({ family, onRequireAuth }: Props) {
               : copy.loading}
           </p>
         </div>
-        <button className={buttonClass} onClick={addBottle}>
-          {copy.add}
-        </button>
+        <div className="flex gap-3">
+          {canScan && <ScanButton onPhoto={scan}>Scan</ScanButton>}
+          <button className={buttonClass} onClick={addBottle}>
+            {copy.add}
+          </button>
+        </div>
       </header>
 
       {/* Phones: search and a Filter button that opens type | region and
@@ -326,6 +337,7 @@ function ListRow({ bottle: b, showStatus }: { bottle: Bottle; showStatus: boolea
   const rated = b.noteCount > 0 && b.avgRating != null
   const particulars = [
     b.grape,
+    b.vintage,
     showStatus && b.status !== 'cabinet' ? STATUS_LABELS[b.status] : null,
     b.region,
     isCoffee(b.type) ? b.roast && `${b.roast} roast` : `${b.abv}%`,

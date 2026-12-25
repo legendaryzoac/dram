@@ -10,6 +10,8 @@
  *   #/bottles/:id      -> bottle detail
  *   #/add              -> add-bottle form (defaults to a cabinet type)
  *   #/add/coffee       -> add-bottle form (defaults to coffee)
+ *   #/scan             -> scan a label into the add form (scanner group)
+ *   #/bottles/:id/note -> bottle detail with the note form open
  *   #/bottles/:id/edit -> edit-bottle form
  *   #/tasting          -> group tasting (unlinked: host a code / join with one)
  *   #/tasting/:code    -> the same, code prefilled (the link a host shares)
@@ -24,8 +26,9 @@ export type Route =
   | { name: 'list'; family: BeverageFamily }
   | { name: 'pair' }
   | { name: 'account' }
-  | { name: 'detail'; id: string }
+  | { name: 'detail'; id: string; logNote?: boolean }
   | { name: 'add'; family: BeverageFamily }
+  | { name: 'scan' }
   | { name: 'edit'; id: string }
   | { name: 'tasting'; code?: string }
 
@@ -42,12 +45,13 @@ export function parseHash(hash: string): Route {
       ? { name: 'tasting', code: decodeURIComponent(parts[1]) }
       : { name: 'tasting' }
   }
+  if (parts[0] === 'scan') return { name: 'scan' }
   if (parts[0] === 'add') {
     return { name: 'add', family: parts[1] === 'coffee' ? 'coffee' : 'alcohol' }
   }
   if (parts[0] === 'bottles' && parts[1]) {
     if (parts[2] === 'edit') return { name: 'edit', id: parts[1] }
-    return { name: 'detail', id: parts[1] }
+    return { name: 'detail', id: parts[1], logNote: parts[2] === 'note' }
   }
   return { name: 'list', family: 'alcohol' }
 }
@@ -83,6 +87,8 @@ export const href = {
   detail: (id: string) => `#/bottles/${id}`,
   add: (family: BeverageFamily = 'alcohol') =>
     family === 'coffee' ? '#/add/coffee' : '#/add',
+  scan: () => '#/scan',
+  note: (id: string) => `#/bottles/${id}/note`,
   edit: (id: string) => `#/bottles/${id}/edit`,
   tasting: (code?: string) => (code ? `#/tasting/${code}` : '#/tasting'),
 }

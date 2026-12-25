@@ -23,6 +23,7 @@ import type {
   Recommendation,
   RecommendationBasis,
   RecommendationResult,
+  ScanResult,
   Tasting,
   TastingNote,
 } from './types'
@@ -680,6 +681,34 @@ function requireToken(token: string): void {
   if (!token) throw new ApiError(401, 'Authentication required')
 }
 
+/** Canned scans, one per new photo in turn, so the demo walks through every
+ *  outcome: a new wine, a bottle already on the shelf, a photo that fails. */
+const SCANS: readonly ScanResult[] = [
+  {
+    readable: true,
+    fields: {
+      name: { value: 'Ridge Monte Bello', source: 'label' },
+      producer: { value: 'Ridge Vineyards', source: 'label' },
+      region: { value: 'Santa Cruz Mountains', source: 'label' },
+      type: { value: 'red wine', source: 'inferred' },
+      grape: { value: 'Cabernet Sauvignon', source: 'inferred' },
+      vintage: { value: '2019', source: 'label' },
+    },
+  },
+  {
+    readable: true,
+    fields: {
+      name: { value: 'Lagavulin Aged 16 Years', source: 'label' },
+      producer: { value: 'Lagavulin Distillery', source: 'label' },
+      region: { value: 'Islay', source: 'label' },
+      type: { value: 'scotch', source: 'label' },
+      abv: { value: '43', source: 'label' },
+      style: { value: 'single malt', source: 'label' },
+    },
+  },
+  { readable: false },
+]
+
 /** Trim an optional/nullable per-type field: null/blank clears to undefined. */
 function optField(
   v: string | null | undefined,
@@ -781,6 +810,7 @@ export function makeMockApi(): DramApi {
   }
 
   // Group tastings, keyed by code. Host is whichever token opened it.
+  const scans = new Map<string, ScanResult>()
   const tastings = new Map<string, Tasting & { host: string }>()
   const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
   const canon = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -837,6 +867,7 @@ export function makeMockApi(): DramApi {
         price: input.price ?? null,
         status: input.status ?? 'cabinet',
         grape: optField(input.grape),
+        vintage: input.vintage ?? undefined,
         style: optField(input.style),
         roast: optRoast(input.roast),
         process: optField(input.process),
@@ -865,6 +896,8 @@ export function makeMockApi(): DramApi {
         price: input.price === undefined ? existing.price : (input.price ?? null),
         status: input.status ?? existing.status,
         grape: optField(input.grape, existing.grape),
+        vintage:
+          input.vintage === undefined ? existing.vintage : (input.vintage ?? undefined),
         style: optField(input.style, existing.style),
         roast: optRoast(input.roast, existing.roast),
         process: optField(input.process, existing.process),
@@ -1060,6 +1093,14 @@ export function makeMockApi(): DramApi {
         .map((id) => store.bottles.get(id))
         .filter((b): b is Bottle => b !== undefined && onShelf(b))
       return pairingNarrationFor(input, shortlist)
+    },
+
+    async scanLabel(image, token) {
+      await wait()
+      requireToken(token)
+      const seen = scans.get(image) ?? SCANS[scans.size % SCANS.length]
+      scans.set(image, seen)
+      return seen
     },
 
     async health() {
