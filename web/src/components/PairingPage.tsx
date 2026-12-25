@@ -183,7 +183,7 @@ export default function PairingPage({ onRequireAuth }: Props) {
     requestNarration(request)
   }
 
-  /** The one place the app reaches Haiku: an explicit pairing, signed in. */
+  /** Reaches Haiku: only on an explicit pairing, signed in. */
   function requestNarration(request: PairingRequest) {
     const seq = ++narrationSeq.current
     if (!token) {

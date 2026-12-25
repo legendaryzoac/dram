@@ -1006,7 +1006,7 @@ export function makeMockApi(): DramApi {
       return updated
     },
 
-    async getRecommendations(bottleId) {
+    async getRecommendations(bottleId, token) {
       await wait()
       const target = store.bottles.get(bottleId)
       if (!target) throw new ApiError(404, `No bottle ${bottleId}`)
@@ -1032,7 +1032,7 @@ export function makeMockApi(): DramApi {
       // narration; a 3-coffee shelf gets the honest math layers only.
       const pool = sameFamily.length - 1
       const narration =
-        degraded || pool < MIN_NARRATE_POOL
+        !token || degraded || pool < MIN_NARRATE_POOL
           ? null
           : narrationFor(target, recommendations)
       const basis: RecommendationBasis = degraded

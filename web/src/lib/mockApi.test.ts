@@ -118,7 +118,7 @@ describe('mock API — contract', () => {
 
   it('recommendations exclude the target and are ranked 0..1', async () => {
     const api = makeMockApi()
-    const result = await api.getRecommendations('b-lagavulin-16')
+    const result = await api.getRecommendations('b-lagavulin-16', 'demo-token')
     expect(result.recommendations.every((r) => r.bottleId !== 'b-lagavulin-16')).toBe(
       true,
     )
@@ -133,21 +133,30 @@ describe('mock API — contract', () => {
 
   it('a smoky Islay scotch recommends another smoky Islay scotch first', async () => {
     const api = makeMockApi()
-    const result = await api.getRecommendations('b-lagavulin-16')
+    const result = await api.getRecommendations('b-lagavulin-16', 'demo-token')
     expect(result.recommendations[0]?.bottleId).toBe('b-ardbeg-10')
   })
 
   it('surfaces a narrated basis with prose for a narrated bottle', async () => {
     const api = makeMockApi()
-    const result = await api.getRecommendations('b-lagavulin-16')
+    const result = await api.getRecommendations('b-lagavulin-16', 'demo-token')
     expect(result.basis).toBe('narrated')
     expect(result.narration).toBeTruthy()
     expect(result.degraded).toBe(false)
   })
 
+  it('leaves the narration out when signed out, keeping the ranking', async () => {
+    const api = makeMockApi()
+    const open = await api.getRecommendations('b-lagavulin-16', null)
+    const signedIn = await api.getRecommendations('b-lagavulin-16', 'demo-token')
+    expect(open.narration).toBeNull()
+    expect(open.basis).not.toBe('narrated')
+    expect(open.recommendations).toEqual(signedIn.recommendations)
+  })
+
   it('surfaces a degraded result for the flagged bottle', async () => {
     const api = makeMockApi()
-    const result = await api.getRecommendations('b-cloudy-bay-sb')
+    const result = await api.getRecommendations('b-cloudy-bay-sb', 'demo-token')
     expect(result.degraded).toBe(true)
     expect(result.narration).toBeNull()
   })
@@ -156,21 +165,21 @@ describe('mock API — contract', () => {
     const api = makeMockApi()
     // Only 3 coffees seeded (2 candidates) — below the narration gate, even
     // though this bottle is in the NARRATED demo set.
-    const result = await api.getRecommendations('c-yirgacheffe')
+    const result = await api.getRecommendations('c-yirgacheffe', 'demo-token')
     expect(result.narration).toBeNull()
     expect(result.basis).not.toBe('narrated')
   })
 
   it('narration renders bottle names in markdown bold for the panel to style', async () => {
     const api = makeMockApi()
-    const result = await api.getRecommendations('b-lagavulin-16')
+    const result = await api.getRecommendations('b-lagavulin-16', 'demo-token')
     expect(result.narration).toMatch(/\*\*[^*]+\*\*/)
   })
 
   it('surfaces a text basis for a multi-note, non-narrated bottle', async () => {
     const api = makeMockApi()
     // Rittenhouse has 2 notes and is neither narrated nor degraded.
-    const result = await api.getRecommendations('b-rittenhouse-rye')
+    const result = await api.getRecommendations('b-rittenhouse-rye', 'demo-token')
     expect(result.basis).toBe('text')
     expect(result.narration).toBeNull()
     expect(result.degraded).toBe(false)
@@ -180,7 +189,7 @@ describe('mock API — contract', () => {
     const api = makeMockApi()
     const bottles = await api.listBottles()
     const typeById = new Map(bottles.map((b) => [b.id, b.type]))
-    const result = await api.getRecommendations('c-sumatra')
+    const result = await api.getRecommendations('c-sumatra', 'demo-token')
     for (const r of result.recommendations) {
       expect(typeById.get(r.bottleId)).toBe('coffee')
     }
@@ -190,7 +199,7 @@ describe('mock API — contract', () => {
     const api = makeMockApi()
     const bottles = await api.listBottles()
     const typeById = new Map(bottles.map((b) => [b.id, b.type]))
-    const result = await api.getRecommendations('c-sumatra')
+    const result = await api.getRecommendations('c-sumatra', 'demo-token')
     expect(result.crossFamily.length).toBeGreaterThan(0)
     for (const r of result.crossFamily) {
       expect(typeById.get(r.bottleId)).not.toBe('coffee')
@@ -201,7 +210,7 @@ describe('mock API — contract', () => {
     const api = makeMockApi()
     const bottles = await api.listBottles()
     const typeById = new Map(bottles.map((b) => [b.id, b.type]))
-    const result = await api.getRecommendations('b-lagavulin-16')
+    const result = await api.getRecommendations('b-lagavulin-16', 'demo-token')
     expect(result.crossFamily.length).toBeGreaterThan(0)
     for (const r of result.crossFamily) {
       expect(typeById.get(r.bottleId)).toBe('coffee')

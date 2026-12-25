@@ -5,12 +5,15 @@ import { recommend, type CorpusBottle } from './recommender'
 import { getBottleItem, listBottleItems, loadNotes } from './store'
 
 /**
- * GET /bottles/{id}/recommendations -> RecommendationResult (public).
+ * GET /bottles/{id}/recommendations -> RecommendationResult (public), and
+ * GET /bottles/{id}/recommendations/narrated -> the same with narration (auth).
  * Loads the full corpus (bottles + notes) and runs the layered recommender.
- * Narration (Haiku) is wired in; it fails soft to the base ranking layer.
+ * Narration is a Haiku call, so only the signed-in route asks for it; it
+ * fails soft to the base ranking layer.
  */
 export async function handleRecommendations(
   bottleId: string,
+  narrated: boolean,
   origin?: string,
 ): Promise<APIGatewayProxyResultV2> {
   const target = await getBottleItem(bottleId)
@@ -23,6 +26,6 @@ export async function handleRecommendations(
     corpus.push({ item, notes })
   }
 
-  const result = await recommend(bottleId, corpus, { narrate })
+  const result = await recommend(bottleId, corpus, narrated ? { narrate } : {})
   return json(200, result, origin)
 }

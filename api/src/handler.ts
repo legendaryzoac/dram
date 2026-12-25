@@ -61,7 +61,7 @@ export async function handler(
       return await handleGetBottle(id, origin)
     }
     if (routeKey === 'GET /bottles/{id}/recommendations' && id) {
-      return await handleRecommendations(id, origin)
+      return await handleRecommendations(id, false, origin)
     }
 
     // --- group tastings, guest side: the code in the path is the credential ---
@@ -92,6 +92,11 @@ export async function handler(
     if (routeKey === 'PUT /bottles/{id}/notes/{noteId}' && id && noteId) {
       if (!sub) return json(401, { error: 'unauthorized' }, origin)
       return await handleUpdateNote(id, noteId, event, sub, origin)
+    }
+    // The same recommendations with Haiku's narration: a model call, so authed.
+    if (routeKey === 'GET /bottles/{id}/recommendations/narrated' && id) {
+      if (!sub) return json(401, { error: 'unauthorized' }, origin)
+      return await handleRecommendations(id, true, origin)
     }
     // Pairing narration is a model call with free-text input, so it sits
     // behind auth even though it writes nothing.

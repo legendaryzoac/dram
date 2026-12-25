@@ -40,8 +40,8 @@ normal and expected:
       first-party models are **enabled by default** in all commercial regions (given the
       AWS Marketplace permissions), so this typically shows as already granted with
       nothing to do. It embeds notes for layer 2 (the structured-cosine text layer).
-- [ ] **Anthropic → Claude Haiku 4.5** — narration layer (layer 3). Invoked via the US
-      cross-region **inference profile** `us.anthropic.claude-haiku-4-5-20251001-v1:0`.
+- [ ] **Anthropic → Claude Haiku 5.5** — narration layer (layer 3). Invoked via the US
+      cross-region **inference profile** `us.anthropic.claude-haiku-5-5`.
       Anthropic gates first-time access: before you can invoke, you must **accept
       Anthropic's EULA and submit a use-case form** (company/website — a GitHub or
       portfolio URL is fine — plus a use-case description). Open the **Amazon Bedrock
@@ -52,18 +52,26 @@ normal and expected:
       period.
 - [ ] The cross-region inference profile does **not** need access re-granted per routed
       region: the one account-level Anthropic agreement covers invocation through the
-      profile in us-east-1 / us-east-2 / us-west-2. The Lambda's IAM already allows
-      `InvokeModel` on the profile and its underlying foundation models in those regions.
-      (Verified 2026-07-05: Titan embed and the Haiku US inference profile both invoke
-      successfully from this account — layer 3 is live. No redeploy needed; the Lambda
-      picks up access on the next call.)
+      profile. The Lambda's IAM allows `InvokeModel` on the profile, and on its
+      foundation model in whichever region the profile routes to.
+- [ ] **Before deploying a Haiku model change, check your account can call it.** Every
+      narrated feature fails soft, so a missing grant shows up only as narration
+      quietly disappearing:
+      ```sh
+      aws bedrock-runtime invoke-model --region us-east-1 \
+        --model-id us.anthropic.claude-haiku-5-5 \
+        --cli-binary-format raw-in-base64-out \
+        --body '{"anthropic_version":"bedrock-2023-05-31","max_tokens":1000,"output_config":{"effort":"low"},"messages":[{"role":"user","content":"Say hello."}]}' \
+        /dev/stdout
+      ```
 
 **How degradation behaves after this:**
 - Notes written *before* Titan was enabled have no embedding and are excluded from the
   text layer until re-embedded (write a fresh note, or re-save). New notes embed
   synchronously on write.
-- `GET /bottles/{id}/recommendations` returns `basis:"narrated"` once Haiku is
-  reachable, `basis:"text"` if only Titan is on, `basis:"structured"` at the floor.
+- `GET /bottles/{id}/recommendations/narrated` (signed in) returns `basis:"narrated"`
+  once Haiku is reachable. The public `GET /bottles/{id}/recommendations` never calls
+  Haiku: `basis:"text"` if Titan is on, `basis:"structured"` at the floor.
   `degraded:true` means it fell back below the layer it tried to use because Bedrock
   was unavailable.
 
@@ -131,6 +139,9 @@ still works fully on its client-side layer — the API returns 404 for the route
 page shows "the narrated take isn't available right now", and the structured picks
 stand. Pairing narration reuses the Haiku inference profile already granted in step 2,
 so there is nothing new to enable in Bedrock.
+
+`GET /bottles/{id}/recommendations/narrated` is the same: until the deploy the web falls
+back to the public ranking.
 
 `GET /notes` (every tasting note at once, for the hub) is the same: until the deploy the
 web falls back to one read per bottle, a few at a time.

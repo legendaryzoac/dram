@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const send = vi.hoisted(() => vi.fn())
+vi.mock('@aws-sdk/client-bedrock-runtime', () => ({
+  BedrockRuntimeClient: class {
+    send = send
+  },
+  InvokeModelCommand: class {
+    constructor(public input: { modelId: string; body: string }) {}
+  },
+}))
+
+import { narrate } from './bedrock'
+
+const input = { targetName: 'Lagavulin 16', candidates: [], highlights: [] }
+
+function reply(body: unknown) {
+  send.mockResolvedValueOnce({ body: new TextEncoder().encode(JSON.stringify(body)) })
+}
+
+beforeEach(() => send.mockReset())
+
+describe('askHaiku (via narrate)', () => {
+  it('sends a request Haiku 5.5 accepts: no sampling parameters or thinking budget', async () => {
+    reply({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ardbeg.' }] })
+    await narrate(input)
+    const { modelId, body } = send.mock.calls[0][0].input
+    expect(modelId).toBe('us.anthropic.claude-haiku-5-5')
+    const sent = JSON.parse(body)
+    for (const key of ['temperature', 'top_p', 'top_k', 'thinking']) {
+      expect(sent).not.toHaveProperty(key)
+    }
+    expect(sent.output_config).toEqual({ effort: 'low' })
+  })
+
+  it('reads the text past a leading thinking block', async () => {
+    reply({
+      stop_reason: 'end_turn',
+      content: [
+        { type: 'thinking', thinking: '', signature: 's' },
+        { type: 'text', text: ' Ardbeg next. ' },
+      ],
+    })
+    expect(await narrate(input)).toBe('Ardbeg next.')
+  })
+
+  it('throws on a refusal or a cut-off answer, so callers degrade', async () => {
+    reply({ stop_reason: 'refusal', content: [] })
+    await expect(narrate(input)).rejects.toThrow('refusal')
+    reply({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Ardb' }] })
+    await expect(narrate(input)).rejects.toThrow('max_tokens')
+  })
+})

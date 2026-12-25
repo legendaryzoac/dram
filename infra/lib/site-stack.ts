@@ -28,15 +28,13 @@ const ZONE_ID = 'Z0874780F3FVBPDZKEOR'
 const ZONE_NAME = 'zackwithers.com'
 const GITHUB_REPO = 'legendaryzoac/dram'
 
-// Bedrock model ids (verified against AWS docs 2026-07). The Haiku id is the US
-// cross-region *inference profile* — newer Claude models are on-demand only via
-// a profile, which fans requests out to us-east-1/us-east-2/us-west-2, so IAM
-// must allow InvokeModel on the profile AND the underlying foundation models in
-// each of those regions.
+// Bedrock model ids. The Haiku id is the US cross-region *inference profile*:
+// newer Claude models are on-demand only via a profile, which fans requests out
+// across US regions, so IAM must allow InvokeModel on the profile AND on the
+// underlying foundation model wherever the profile routes.
 const TITAN_MODEL = 'amazon.titan-embed-text-v2:0'
-const HAIKU_PROFILE = 'us.anthropic.claude-haiku-4-5-20251001-v1:0'
-const HAIKU_MODEL = 'anthropic.claude-haiku-4-5-20251001-v1:0'
-const BEDROCK_REGIONS = ['us-east-1', 'us-east-2', 'us-west-2']
+const HAIKU_PROFILE = 'us.anthropic.claude-haiku-5-5'
+const HAIKU_MODEL = 'anthropic.claude-haiku-5-5'
 
 export class SiteStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -157,7 +155,10 @@ export class SiteStack extends Stack {
     table.grantReadWriteData(apiFn)
 
     // Bedrock: InvokeModel on Titan (embeddings) + the Haiku inference profile
-    // and its underlying foundation models across the profile's regions.
+    // and its underlying foundation model. The model is allowed in any region,
+    // since AWS picks the profile's destinations, but only when the call came
+    // through that profile.
+    const haikuProfileArn = `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/${HAIKU_PROFILE}`
     apiFn.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ['bedrock:InvokeModel'],
@@ -165,12 +166,17 @@ export class SiteStack extends Stack {
           // Titan embeddings, in-region (this stack is us-east-1).
           `arn:aws:bedrock:${this.region}::foundation-model/${TITAN_MODEL}`,
           // Haiku inference profile (account-scoped resource).
-          `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/${HAIKU_PROFILE}`,
-          // The foundation models the profile routes to, in each region.
-          ...BEDROCK_REGIONS.map(
-            (r) => `arn:aws:bedrock:${r}::foundation-model/${HAIKU_MODEL}`,
-          ),
+          haikuProfileArn,
         ],
+      }),
+    )
+    apiFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock:InvokeModel'],
+        resources: [`arn:aws:bedrock:*::foundation-model/${HAIKU_MODEL}`],
+        conditions: {
+          StringLike: { 'bedrock:InferenceProfileArn': haikuProfileArn },
+        },
       }),
     )
 
@@ -253,6 +259,9 @@ export class SiteStack extends Stack {
       [apigwv2.HttpMethod.DELETE, '/bottles/{id}'],
       [apigwv2.HttpMethod.POST, '/bottles/{id}/notes'],
       [apigwv2.HttpMethod.PUT, '/bottles/{id}/notes/{noteId}'],
+      // "Bottles like this" with Haiku's narration on top — authed: a model
+      // call. The public route above returns the same ranking without it.
+      [apigwv2.HttpMethod.GET, '/bottles/{id}/recommendations/narrated'],
       // Pairing narration (Haiku) — authed: a model call with free-text input.
       [apigwv2.HttpMethod.POST, '/pairings'],
       // Group tastings, host side: open, list, end early.

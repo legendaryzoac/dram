@@ -3,16 +3,16 @@ import {
   InvokeModelCommand,
 } from '@aws-sdk/client-bedrock-runtime'
 
-// --- verified model ids (AWS Bedrock docs, checked 2026-07) ---
+// --- verified model ids (AWS Bedrock docs, checked 2026-12) ---
 // Titan Text Embeddings v2: amazon.titan-embed-text-v2:0 (dims 256|512|1024).
 //   We use 512 — a good quality/size balance; ~2KB per note as JSON, far under
 //   DynamoDB's 400KB item limit.
-// Claude Haiku 4.5: base id anthropic.claude-haiku-4-5-20251001-v1:0. Newer
-//   Claude models are on-demand only via a cross-region *inference profile*, so
-//   we invoke the US geo profile us.anthropic.claude-haiku-4-5-20251001-v1:0.
+// Claude Haiku 5.5: base id anthropic.claude-haiku-5-5. Bedrock serves it only
+//   through a cross-region *inference profile*, so we invoke the US geo profile
+//   us.anthropic.claude-haiku-5-5.
 export const TITAN_EMBED_MODEL_ID = 'amazon.titan-embed-text-v2:0'
 export const EMBED_DIMENSIONS = 512
-export const HAIKU_MODEL_ID = 'us.anthropic.claude-haiku-4-5-20251001-v1:0'
+export const HAIKU_MODEL_ID = 'us.anthropic.claude-haiku-5-5'
 
 const client = new BedrockRuntimeClient({})
 
@@ -81,7 +81,7 @@ ${candidateLines}${highlightBlock}
 
 Pick the 2-3 best next pours from that list. For each, give one tight, concrete sentence on why it suits them, referencing flavor when you can. Be specific and warm, not flowery. Do not invent options that aren't in the list. Reply in plain prose, no markdown, under 120 words total.`
 
-  return askHaiku(prompt, 400)
+  return askHaiku(prompt)
 }
 
 export interface PairingNarrationInput {
@@ -131,11 +131,20 @@ ${cabinetBlock}${shortlistBlock}${highlightBlock}
 
 Answer in plain prose, no markdown, no lists, under 120 words. First, in case they are ordering out, name one or two specific styles to look for on a menu and why, in concrete flavor terms. Then pick the one or two best bottles from their cabinet — by exact name — and say why each works with this ${input.kindWord}. If nothing in the cabinet suits it, say so plainly and name the closest. Be specific and warm, not flowery. Never invent a bottle that isn't in the cabinet.`
 
-  return askHaiku(prompt, 450)
+  return askHaiku(prompt)
 }
 
-/** One Haiku turn via the Messages API on Bedrock; returns the text content. */
-async function askHaiku(prompt: string, maxTokens: number): Promise<string> {
+/** Haiku thinks by default and those tokens count toward `max_tokens`, so the
+ *  cap sits well above the answer's length, which the prompt sets. */
+const HAIKU_MAX_TOKENS = 4000
+
+/**
+ * One Haiku turn via the Messages API on Bedrock; returns the text content.
+ * Throws on a refusal, a cut-off answer, or an empty one, so callers degrade
+ * exactly as they do when Bedrock is down. No sampling parameters: Haiku 5.5
+ * rejects them.
+ */
+async function askHaiku(prompt: string): Promise<string> {
   const res = await client.send(
     new InvokeModelCommand({
       modelId: HAIKU_MODEL_ID,
@@ -143,20 +152,25 @@ async function askHaiku(prompt: string, maxTokens: number): Promise<string> {
       accept: 'application/json',
       body: JSON.stringify({
         anthropic_version: 'bedrock-2023-05-31',
-        max_tokens: maxTokens,
-        temperature: 0.7,
+        max_tokens: HAIKU_MAX_TOKENS,
+        output_config: { effort: 'low' },
         messages: [{ role: 'user', content: prompt }],
       }),
     }),
   )
   const parsed = JSON.parse(new TextDecoder().decode(res.body)) as {
+    stop_reason?: string
     content?: Array<{ type: string; text?: string }>
   }
+  if (parsed.stop_reason !== 'end_turn') {
+    throw new Error(`haiku: stopped with ${parsed.stop_reason}`)
+  }
+  // The answer can follow thinking blocks: pick text by type, not position.
   const text = parsed.content
     ?.filter((b) => b.type === 'text')
     .map((b) => b.text ?? '')
     .join('')
     .trim()
-  if (!text) throw new Error('haiku: empty narration')
+  if (!text) throw new Error('haiku: empty answer')
   return text
 }

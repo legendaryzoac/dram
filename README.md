@@ -86,6 +86,8 @@ serverless backend.
    what a bottle actually tastes like, not just its metadata. Being metadata-blind,
    this is also the layer that bridges coffee ↔ alcohol best.
 3. **Narrated** — Claude Haiku reasons over tasting history and explains 2–3 next picks.
+   A model call, so it is signed-in only (`GET /bottles/{id}/recommendations/narrated`);
+   the public `GET /bottles/{id}/recommendations` returns the same ranking without it.
 
 ## Workspaces
 
