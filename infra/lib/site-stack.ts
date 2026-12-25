@@ -33,8 +33,12 @@ const GITHUB_REPO = 'legendaryzoac/dram'
 // across US regions, so IAM must allow InvokeModel on the profile AND on the
 // underlying foundation model wherever the profile routes.
 const TITAN_MODEL = 'amazon.titan-embed-text-v2:0'
-const HAIKU_PROFILE = 'us.anthropic.claude-haiku-5-5'
-const HAIKU_MODEL = 'anthropic.claude-haiku-5-5'
+// The one place the Haiku version is set: the Lambda reads it from its
+// environment and shapes its requests to match. To move to Haiku 5.5 once AWS
+// opens it to this account (DEPLOYMENT.md, step 2), make this
+// 'anthropic.claude-haiku-5-5' and deploy.
+const HAIKU_MODEL = 'anthropic.claude-haiku-4-5-20251001-v1:0'
+const HAIKU_PROFILE = `us.${HAIKU_MODEL}`
 
 export class SiteStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -158,6 +162,7 @@ export class SiteStack extends Stack {
       logRetention: logs.RetentionDays.ONE_MONTH,
       environment: {
         TABLE_NAME: table.tableName,
+        HAIKU_MODEL_ID: HAIKU_PROFILE,
       },
     })
     table.grantReadWriteData(apiFn)

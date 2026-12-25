@@ -40,8 +40,8 @@ normal and expected:
       first-party models are **enabled by default** in all commercial regions (given the
       AWS Marketplace permissions), so this typically shows as already granted with
       nothing to do. It embeds notes for layer 2 (the structured-cosine text layer).
-- [ ] **Anthropic → Claude Haiku 5.5** — narration layer (layer 3). Invoked via the US
-      cross-region **inference profile** `us.anthropic.claude-haiku-5-5`.
+- [ ] **Anthropic → Claude Haiku 4.5** — narration (layer 3) and label scanning. Invoked via the US
+      cross-region **inference profile** `us.anthropic.claude-haiku-4-5-20251001-v1:0`.
       Anthropic gates first-time access: before you can invoke, you must **accept
       Anthropic's EULA and submit a use-case form** (company/website — a GitHub or
       portfolio URL is fine — plus a use-case description). Open the **Amazon Bedrock
@@ -54,16 +54,22 @@ normal and expected:
       region: the one account-level Anthropic agreement covers invocation through the
       profile. The Lambda's IAM allows `InvokeModel` on the profile, and on its
       foundation model in whichever region the profile routes to.
-- [ ] **Before deploying a Haiku model change, check your account can call it.** Every
-      narrated feature fails soft, so a missing grant shows up only as narration
-      quietly disappearing:
+- [ ] **Before the first deploy, and before changing the Haiku version, check your
+      account can call it.** Narration fails soft, so a missing grant shows up only as
+      it quietly disappearing. This also exercises the JSON output scanning relies on:
       ```sh
       aws bedrock-runtime invoke-model --region us-east-1 \
-        --model-id us.anthropic.claude-haiku-5-5 \
+        --model-id us.anthropic.claude-haiku-4-5-20251001-v1:0 \
         --cli-binary-format raw-in-base64-out \
-        --body '{"anthropic_version":"bedrock-2023-05-31","max_tokens":1000,"output_config":{"effort":"low"},"messages":[{"role":"user","content":"Say hello."}]}' \
+        --body '{"anthropic_version":"bedrock-2023-05-31","max_tokens":1000,"output_config":{"format":{"type":"json_schema","schema":{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"],"additionalProperties":false}}},"messages":[{"role":"user","content":"Set ok to true."}]}' \
         /dev/stdout
       ```
+
+**Moving to Haiku 5.5.** AWS sets access per model, and as of December 2026 this account
+gets `anthropic.claude-haiku-5-5 is not available for this account`. Look under **Model
+access** in the Bedrock console, or ask AWS Support to enable it. Once the command above
+succeeds with `--model-id us.anthropic.claude-haiku-5-5`, change `HAIKU_MODEL` in
+`infra/lib/site-stack.ts` and deploy; the API adapts its requests to the version.
 
 **How degradation behaves after this:**
 - Notes written *before* Titan was enabled have no embedding and are excluded from the

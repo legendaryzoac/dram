@@ -8,12 +8,12 @@ import { SCAN_FIELDS, SCAN_TYPES } from './types'
 // Titan Text Embeddings v2: amazon.titan-embed-text-v2:0 (dims 256|512|1024).
 //   We use 512 — a good quality/size balance; ~2KB per note as JSON, far under
 //   DynamoDB's 400KB item limit.
-// Claude Haiku 5.5: base id anthropic.claude-haiku-5-5. Bedrock serves it only
-//   through a cross-region *inference profile*, so we invoke the US geo profile
-//   us.anthropic.claude-haiku-5-5.
+// Claude Haiku: the version is set in infra/lib/site-stack.ts and arrives as
+//   HAIKU_MODEL_ID, a cross-region *inference profile* id (us.anthropic…),
+//   which is the only way Bedrock serves newer Claude models on demand.
 export const TITAN_EMBED_MODEL_ID = 'amazon.titan-embed-text-v2:0'
 export const EMBED_DIMENSIONS = 512
-export const HAIKU_MODEL_ID = 'us.anthropic.claude-haiku-5-5'
+const HAIKU_MODEL_ID = process.env.HAIKU_MODEL_ID ?? ''
 
 const client = new BedrockRuntimeClient({})
 
@@ -199,15 +199,19 @@ export async function readLabel(jpegBase64: string): Promise<unknown> {
   return JSON.parse(text)
 }
 
-/** Haiku thinks by default and those tokens count toward `max_tokens`, so the
- *  cap sits well above the answer's length, which the prompt sets. */
+/** Effort arrived after Haiku 4.5, which rejects it. From 5.5 on, Haiku thinks
+ *  by default, and low effort keeps these short tasks quick. */
+const EFFORT = HAIKU_MODEL_ID.includes('haiku-4-5') ? {} : { effort: 'low' }
+
+/** Thinking counts toward `max_tokens`, so the cap sits well above the
+ *  answer's length, which the prompt sets. */
 const HAIKU_MAX_TOKENS = 4000
 
 /**
  * One Haiku turn via the Messages API on Bedrock; returns the text content.
  * Throws on a refusal, a cut-off answer, or an empty one, so callers degrade
- * exactly as they do when Bedrock is down. No sampling parameters: Haiku 5.5
- * rejects them.
+ * exactly as they do when Bedrock is down. No sampling parameters: Haiku after
+ * 4.5 rejects them.
  */
 async function askHaiku(
   content: string | Array<Record<string, unknown>>,
@@ -222,7 +226,7 @@ async function askHaiku(
         anthropic_version: 'bedrock-2023-05-31',
         max_tokens: HAIKU_MAX_TOKENS,
         output_config: {
-          effort: 'low',
+          ...EFFORT,
           ...(schema ? { format: { type: 'json_schema', schema } } : {}),
         },
         messages: [{ role: 'user', content }],

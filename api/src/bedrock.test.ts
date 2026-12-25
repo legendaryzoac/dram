@@ -10,7 +10,15 @@ vi.mock('@aws-sdk/client-bedrock-runtime', () => ({
   },
 }))
 
-import { narrate, readLabel } from './bedrock'
+const HAIKU_4_5 = 'us.anthropic.claude-haiku-4-5-20251001-v1:0'
+const HAIKU_5_5 = 'us.anthropic.claude-haiku-5-5'
+
+/** The module as deployed with a given model: it reads the id on load. */
+async function load(modelId: string) {
+  vi.resetModules()
+  vi.stubEnv('HAIKU_MODEL_ID', modelId)
+  return import('./bedrock')
+}
 
 const input = { targetName: 'Lagavulin 16', candidates: [], highlights: [] }
 
@@ -21,19 +29,24 @@ function reply(body: unknown) {
 beforeEach(() => send.mockReset())
 
 describe('askHaiku (via narrate)', () => {
-  it('sends a request Haiku 5.5 accepts: no sampling parameters or thinking budget', async () => {
+  it.each([
+    [HAIKU_4_5, {}],
+    [HAIKU_5_5, { effort: 'low' }],
+  ])('sends %s only what it accepts', async (model, outputConfig) => {
+    const { narrate } = await load(model)
     reply({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ardbeg.' }] })
     await narrate(input)
     const { modelId, body } = send.mock.calls[0][0].input
-    expect(modelId).toBe('us.anthropic.claude-haiku-5-5')
+    expect(modelId).toBe(model)
     const sent = JSON.parse(body)
     for (const key of ['temperature', 'top_p', 'top_k', 'thinking']) {
       expect(sent).not.toHaveProperty(key)
     }
-    expect(sent.output_config).toEqual({ effort: 'low' })
+    expect(sent.output_config).toEqual(outputConfig)
   })
 
   it('reads the text past a leading thinking block', async () => {
+    const { narrate } = await load(HAIKU_5_5)
     reply({
       stop_reason: 'end_turn',
       content: [
@@ -45,6 +58,7 @@ describe('askHaiku (via narrate)', () => {
   })
 
   it('throws on a refusal or a cut-off answer, so callers degrade', async () => {
+    const { narrate } = await load(HAIKU_4_5)
     reply({ stop_reason: 'refusal', content: [] })
     await expect(narrate(input)).rejects.toThrow('refusal')
     reply({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Ardb' }] })
@@ -54,6 +68,7 @@ describe('askHaiku (via narrate)', () => {
 
 describe('readLabel', () => {
   it('sends the photo with a schema and returns the parsed answer', async () => {
+    const { readLabel } = await load(HAIKU_4_5)
     reply({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"readable":false}' }] })
     expect(await readLabel('/9j/AA==')).toEqual({ readable: false })
     const sent = JSON.parse(send.mock.calls[0][0].input.body)
@@ -61,6 +76,6 @@ describe('readLabel', () => {
       type: 'image',
       source: { type: 'base64', media_type: 'image/jpeg', data: '/9j/AA==' },
     })
-    expect(sent.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } })
+    expect(sent.output_config).toMatchObject({ format: { type: 'json_schema' } })
   })
 })
